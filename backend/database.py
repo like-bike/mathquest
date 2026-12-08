@@ -299,8 +299,22 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT (datetime('now')),
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS wrong_book (
+                user_id INTEGER NOT NULL,
+                level_id INTEGER NOT NULL,
+                last_wrong_answer TEXT NOT NULL DEFAULT '',
+                wrong_count INTEGER NOT NULL DEFAULT 1,
+                psychology TEXT NOT NULL DEFAULT '',
+                plain_explanation TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (user_id, level_id),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (level_id) REFERENCES levels(id) ON DELETE CASCADE
+            );
             """
         )
 
         _ensure_column(conn, "chat_messages", "course_slug", "TEXT DEFAULT ''")
+        _ensure_column(conn, "users", "last_active_date", "TEXT NOT NULL DEFAULT ''")
         conn.execute("UPDATE user_models SET auth_type = 'builtin' WHERE is_builtin = 1")

@@ -18,6 +18,7 @@ import {
 import { apiRequest, getToken } from '../api';
 import type { Chapter, CourseSummary } from '../types';
 import { MathVideoPlayer } from './MathVideoPlayer';
+import { MathText } from './MathText';
 
 interface CourseChaptersViewProps {
   course: CourseSummary;
@@ -410,9 +411,9 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
                       {(notes?.formulas || activeChapter.formulas).map((f, i) => (
                         <div
                           key={i}
-                          className="px-4 py-3 rounded-xl bg-slate-950 border border-cyan-500/25 font-mono text-xs sm:text-sm text-cyan-100"
+                          className="px-4 py-3 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs sm:text-sm text-cyan-100 overflow-x-auto"
                         >
-                          {f}
+                          <MathText text={f} block />
                         </div>
                       ))}
                     </div>

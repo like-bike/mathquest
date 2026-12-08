@@ -22,6 +22,7 @@ import {
 import { apiRequest, getToken } from '../api';
 import type { LevelDetail, SubmitMathResult, UserModel } from '../types';
 import { AiTutorPanel } from './AiTutorPanel';
+import { MathText } from './MathText';
 
 interface MathArenaProps {
   levelId: number;
@@ -210,7 +211,7 @@ export const MathArena: React.FC<MathArenaProps> = ({
             <div>
               <h2 className="text-xl font-bold text-white">{level.title}</h2>
               <div className="mt-3 p-4 rounded-xl bg-slate-950/90 border border-slate-800 text-sm sm:text-base text-slate-100 leading-relaxed whitespace-pre-wrap">
-                {level.prompt}
+                <MathText text={level.prompt} />
               </div>
             </div>
 
@@ -335,7 +336,7 @@ export const MathArena: React.FC<MathArenaProps> = ({
                             : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
                         }`}
                       >
-                        {opt}
+                        <MathText text={opt} />
                       </button>
                     );
                   })}
@@ -511,7 +512,7 @@ export const MathArena: React.FC<MathArenaProps> = ({
                   标准参考答案：<span className="font-mono text-white">{level.expected_answer}</span>
                 </div>
                 <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {level.solution}
+                  <MathText text={level.solution} />
                 </div>
               </div>
             )}

@@ -1,7 +1,9 @@
 import json
 import os
+import random
 import secrets
 import webbrowser
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -177,8 +179,63 @@ class VideoUpdateReq(BaseModel):
     video_url: str
 
 
+def _touch_user_streak(conn, user_id: int):
+    """Update real daily learning streak when a user practices."""
+    today = date.today().isoformat()
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    row = conn.execute(
+        "SELECT streak_days, last_active_date FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+    if not row:
+        return
+    last = (row["last_active_date"] or "").strip()
+    if last == today:
+        return
+    new_streak = (int(row["streak_days"] or 0) + 1) if last == yesterday else 1
+    conn.execute(
+        "UPDATE users SET streak_days = ?, last_active_date = ? WHERE id = ?",
+        (new_streak, today, user_id),
+    )
+
+
+def _record_wrong_book(conn, user_id: int, level_id: int, wrong_answer: str, wrong_analysis: dict[str, Any] | None):
+    existing = conn.execute(
+        "SELECT wrong_count FROM wrong_book WHERE user_id = ? AND level_id = ?",
+        (user_id, level_id),
+    ).fetchone()
+    psy = (wrong_analysis or {}).get("psychology", "")
+    plain = (wrong_analysis or {}).get("plain_explanation", "")
+    if existing:
+        conn.execute(
+            """
+            UPDATE wrong_book
+            SET last_wrong_answer = ?, wrong_count = wrong_count + 1,
+                psychology = ?, plain_explanation = ?, updated_at = datetime('now')
+            WHERE user_id = ? AND level_id = ?
+            """,
+            (wrong_answer.strip(), psy, plain, user_id, level_id),
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO wrong_book (user_id, level_id, last_wrong_answer, wrong_count, psychology, plain_explanation)
+            VALUES (?, ?, ?, 1, ?, ?)
+            """,
+            (user_id, level_id, wrong_answer.strip(), psy, plain),
+        )
+
+
 class AnswerReq(BaseModel):
     answer: str
+
+
+class MockExamGenReq(BaseModel):
+    course_slug: str = "all"
+    count: int = Field(default=10, ge=3, le=20)
+
+
+class MockExamGradeReq(BaseModel):
+    answers: dict[str, str]
 
 
 class ModelCreateReq(BaseModel):
@@ -740,6 +797,9 @@ def submit_level(level_id: int, req: AnswerReq, user=Depends(get_current_user)):
                 hints=hints,
                 solution=lv["solution"],
             )
+            _record_wrong_book(conn, user["id"], level_id, req.answer, wrong_analysis)
+
+        _touch_user_streak(conn, user["id"])
 
         existing = conn.execute(
             "SELECT * FROM user_progress WHERE user_id = ? AND level_id = ?",
@@ -1096,6 +1156,203 @@ async def ai_chat(req: ChatReq, user=Depends(get_current_user)):
         "handoff_prompt": result.get("handoff_prompt"),
         "model": _serialize_model(updated_model),
     }
+
+
+# ---------- Wrong Book, Mock Exam & Leaderboard ----------
+
+@app.get("/api/wrong-book")
+def list_wrong_book(user=Depends(get_current_user)):
+    with db_session() as conn:
+        rows = conn.execute(
+            """
+            SELECT wb.*, l.title AS level_title, l.question_type, l.difficulty, l.prompt,
+                   l.expected_answer, l.solution,
+                   ch.id AS chapter_id, ch.title AS chapter_title, ch.volume,
+                   c.slug AS course_slug, c.title AS course_title, c.short_title AS course_short_title,
+                   COALESCE(p.status, 'not_started') AS progress_status
+            FROM wrong_book wb
+            JOIN levels l ON l.id = wb.level_id
+            JOIN chapters ch ON ch.id = l.chapter_id
+            JOIN courses c ON c.id = ch.course_id
+            LEFT JOIN user_progress p ON p.level_id = l.id AND p.user_id = wb.user_id
+            WHERE wb.user_id = ?
+            ORDER BY wb.updated_at DESC
+            """,
+            (user["id"],),
+        ).fetchall()
+        return {"items": [dict(r) for r in rows]}
+
+
+@app.delete("/api/wrong-book/{level_id}")
+def remove_wrong_book_item(level_id: int, user=Depends(get_current_user)):
+    with db_session() as conn:
+        conn.execute(
+            "DELETE FROM wrong_book WHERE user_id = ? AND level_id = ?",
+            (user["id"], level_id),
+        )
+    return {"ok": True}
+
+
+@app.post("/api/mock-exam/generate")
+def generate_mock_exam(req: MockExamGenReq, user=Depends(get_current_user)):
+    with db_session() as conn:
+        if req.course_slug and req.course_slug != "all":
+            rows = conn.execute(
+                """
+                SELECT l.id, l.title, l.question_type, l.difficulty, l.xp_reward,
+                       l.prompt, l.options_json, ch.title AS chapter_title,
+                       c.slug AS course_slug, c.title AS course_title, c.short_title AS course_short_title
+                FROM levels l
+                JOIN chapters ch ON ch.id = l.chapter_id
+                JOIN courses c ON c.id = ch.course_id
+                WHERE c.slug = ?
+                """,
+                (req.course_slug,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT l.id, l.title, l.question_type, l.difficulty, l.xp_reward,
+                       l.prompt, l.options_json, ch.title AS chapter_title,
+                       c.slug AS course_slug, c.title AS course_title, c.short_title AS course_short_title
+                FROM levels l
+                JOIN chapters ch ON ch.id = l.chapter_id
+                JOIN courses c ON c.id = ch.course_id
+                """
+            ).fetchall()
+
+        pool = [dict(r) for r in rows]
+        picked = random.sample(pool, min(req.count, len(pool)))
+        questions = []
+        for q in picked:
+            questions.append(
+                {
+                    "id": q["id"],
+                    "title": q["title"],
+                    "question_type": q["question_type"],
+                    "difficulty": q["difficulty"],
+                    "prompt": q["prompt"],
+                    "options": json.loads(q["options_json"] or "[]"),
+                    "chapter_title": q["chapter_title"],
+                    "course_slug": q["course_slug"],
+                    "course_title": q["course_title"],
+                    "course_short_title": q["course_short_title"],
+                }
+            )
+        return {"questions": questions, "total": len(questions), "duration_minutes": max(10, len(questions) * 2)}
+
+
+@app.post("/api/mock-exam/grade")
+def grade_mock_exam(req: MockExamGradeReq, user=Depends(get_current_user)):
+    if not req.answers:
+        raise HTTPException(status_code=400, detail="请至少作答一题后再交卷")
+
+    results = []
+    correct_cnt = 0
+    weak_chapters: dict[str, int] = {}
+
+    with db_session() as conn:
+        for lv_id_str, ans in req.answers.items():
+            try:
+                lv_id = int(lv_id_str)
+            except ValueError:
+                continue
+            lv = conn.execute(
+                """
+                SELECT l.*, ch.title AS chapter_title, c.title AS course_title
+                FROM levels l
+                JOIN chapters ch ON ch.id = l.chapter_id
+                JOIN courses c ON c.id = ch.course_id
+                WHERE l.id = ?
+                """,
+                (lv_id,),
+            ).fetchone()
+            if not lv:
+                continue
+            accepted = json.loads(lv["accepted_answers_json"] or "[]")
+            options = json.loads(lv["options_json"] or "[]")
+            hints = json.loads(lv["hints_json"] or "[]")
+            g = grade_math_answer(lv["question_type"], ans, lv["expected_answer"], accepted)
+            passed = g["passed"]
+            wa = None
+            if passed:
+                correct_cnt += 1
+            else:
+                ch_label = f"{lv['course_title']} · {lv['chapter_title']}"
+                weak_chapters[ch_label] = weak_chapters.get(ch_label, 0) + 1
+                wa = build_wrong_answer_analysis(
+                    course_title=lv["course_title"],
+                    chapter_title=lv["chapter_title"],
+                    level_title=lv["title"],
+                    question_type=lv["question_type"],
+                    prompt=lv["prompt"],
+                    options=options,
+                    user_answer=ans,
+                    expected_answer=lv["expected_answer"],
+                    hints=hints,
+                    solution=lv["solution"],
+                )
+                _record_wrong_book(conn, user["id"], lv_id, ans, wa)
+
+            results.append(
+                {
+                    "level_id": lv_id,
+                    "title": lv["title"],
+                    "chapter_title": lv["chapter_title"],
+                    "course_title": lv["course_title"],
+                    "user_answer": ans,
+                    "expected_answer": lv["expected_answer"],
+                    "passed": passed,
+                    "solution": lv["solution"],
+                    "wrong_analysis": wa,
+                }
+            )
+
+        total = max(1, len(results))
+        score = round(correct_cnt / total * 100)
+        xp_bonus = correct_cnt * 20
+        if xp_bonus > 0:
+            conn.execute("UPDATE users SET xp = xp + ? WHERE id = ?", (xp_bonus, user["id"]))
+        _touch_user_streak(conn, user["id"])
+
+    weak_list = sorted(weak_chapters.items(), key=lambda x: x[1], reverse=True)
+    return {
+        "score": score,
+        "correct_count": correct_cnt,
+        "total_count": len(results),
+        "xp_gained": xp_bonus,
+        "weak_chapters": [{"chapter": k, "wrong_count": v} for k, v in weak_list],
+        "results": results,
+    }
+
+
+@app.get("/api/leaderboard")
+def get_leaderboard(user=Depends(get_current_user)):
+    with db_session() as conn:
+        rows = conn.execute(
+            """
+            SELECT u.id, u.display_name, u.avatar_color, u.xp, u.streak_days,
+                   (SELECT COUNT(*) FROM user_progress p WHERE p.user_id = u.id AND p.status = 'completed') AS completed_levels
+            FROM users u
+            ORDER BY u.xp DESC, completed_levels DESC, u.id ASC
+            LIMIT 20
+            """
+        ).fetchall()
+        items = []
+        for idx, r in enumerate(rows, start=1):
+            items.append(
+                {
+                    "rank": idx,
+                    "user_id": r["id"],
+                    "display_name": r["display_name"],
+                    "avatar_color": r["avatar_color"],
+                    "xp": int(r["xp"] or 0),
+                    "streak_days": int(r["streak_days"] or 1),
+                    "completed_levels": int(r["completed_levels"] or 0),
+                    "is_me": int(r["id"]) == int(user["id"]),
+                }
+            )
+        return {"leaderboard": items}
 
 
 # ---------- Owner-Only Admin Analytics ----------

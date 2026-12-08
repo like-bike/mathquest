@@ -14,6 +14,8 @@ import {
   X,
   Menu,
   Shield,
+  BookmarkCheck,
+  Timer,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -25,8 +27,10 @@ import { VideoLibraryView } from './components/VideoLibraryView';
 import { ModelsView } from './components/ModelsView';
 import { ProfileView } from './components/ProfileView';
 import { AdminView } from './components/AdminView';
+import { WrongBookView } from './components/WrongBookView';
+import { MockExamView } from './components/MockExamView';
 
-type Tab = 'dashboard' | 'course' | 'arena' | 'videos' | 'models' | 'profile' | 'admin';
+type Tab = 'dashboard' | 'course' | 'arena' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -278,6 +282,26 @@ export function App() {
                 资源与设置
               </div>
               <button
+                onClick={() => handleSwitchTab('wrongbook')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                  tab === 'wrongbook'
+                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <BookmarkCheck className="w-4 h-4 text-rose-400" /> 我的错题本
+              </button>
+              <button
+                onClick={() => handleSwitchTab('mockexam')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                  tab === 'mockexam'
+                    ? 'bg-violet-500/15 text-violet-300 border-violet-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <Timer className="w-4 h-4 text-violet-400" /> 期末模拟自测
+              </button>
+              <button
                 onClick={() => handleSwitchTab('videos')}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
                   tab === 'videos'
@@ -442,6 +466,14 @@ export function App() {
               onNavigateLevel={(id) => setActiveLevelId(id)}
               onProgressChanged={loadWorkspaceData}
             />
+          )}
+
+          {tab === 'wrongbook' && (
+            <WrongBookView onEnterLevel={handleEnterLevel} />
+          )}
+
+          {tab === 'mockexam' && (
+            <MockExamView onProgressChanged={loadWorkspaceData} />
           )}
 
           {tab === 'videos' && dashboard && (

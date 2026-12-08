@@ -1,3 +1,4 @@
+import os
 from typing import Any
 import httpx
 
@@ -141,6 +142,24 @@ async def call_ai_model(
     auth_type = model_row.get("auth_type") or ("builtin" if model_row.get("is_builtin") else "api")
 
     if auth_type == "builtin" or model_row.get("is_builtin") or model_row.get("provider") == "builtin":
+        # If admin configured a public free cloud LLM via env vars, use it for starter free questions!
+        free_base = os.getenv("FREE_LLM_BASE_URL", "").strip().rstrip("/")
+        free_key = os.getenv("FREE_LLM_API_KEY", "").strip()
+        free_model = os.getenv("FREE_LLM_MODEL_ID", "").strip()
+        if free_base and free_model:
+            try:
+                cloud_row = {
+                    **model_row,
+                    "auth_type": "api",
+                    "is_builtin": False,
+                    "provider": "cloud-free",
+                    "base_url": free_base,
+                    "api_key": free_key,
+                    "model_id": free_model,
+                }
+                return await call_ai_model(cloud_row, history, user_message, level_context, course_slug)
+            except Exception:
+                pass
         reply, tokens = _builtin_math_tutor_reply(user_message, level_context, course_slug=course_slug)
         return {"reply": reply, "tokens_used": tokens, "model_used": model_row["name"]}
 
