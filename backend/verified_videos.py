@@ -1,0 +1,51 @@
+"""Verified chapter video metadata (audited live via Bilibili API pages list)."""
+
+VERIFIED_CHAPTER_VIDEOS: dict[tuple[str, int], tuple[str, str, str, str]] = {
+    # (course_slug, order_index): (video_title, external_video_url, lecturer, duration)
+    # 数学分析（23章）
+    ("math-analysis", 1): ("1.1 上确界与下确界（数学分析选讲）", "https://www.bilibili.com/video/BV147411K7QY?p=1", "PPQQbili", "17:00"),
+    ("math-analysis", 2): ("2.1 数列极限的定义（数学分析选讲）", "https://www.bilibili.com/video/BV147411K7QY?p=4", "PPQQbili", "11:00"),
+    ("math-analysis", 3): ("3.2 函数在一点处的极限（数学分析选讲）", "https://www.bilibili.com/video/BV147411K7QY?p=12", "PPQQbili", "15:00"),
+    ("math-analysis", 4): ("4.1 函数在一点的连续性（数学分析选讲）", "https://www.bilibili.com/video/BV147411K7QY?p=22", "PPQQbili", "12:00"),
+    ("math-analysis", 5): ("通过几何学的导数公式（微积分的本质）", "https://www.bilibili.com/video/BV1pz4y197tE?p=9", "3Blue1Brown", "19:00"),
+    ("math-analysis", 6): ("泰勒级数与多项式逼近（微积分的本质）", "https://www.bilibili.com/video/BV1pz4y197tE?p=1", "3Blue1Brown", "22:00"),
+    ("math-analysis", 7): ("6.9 实数完备性基本定理的等价性", "https://www.bilibili.com/video/BV147411K7QY?p=44", "PPQQbili", "21:00"),
+    ("math-analysis", 8): ("不定积分的概念与基本积分法", "https://www.bilibili.com/video/BV1x4411878R?p=1", "仙肖醒醒", "13:00"),
+    ("math-analysis", 9): ("积分与微积分基本定理（微积分的本质）", "https://www.bilibili.com/video/BV1pz4y197tE?p=4", "3Blue1Brown", "21:00"),
+    ("math-analysis", 10): ("定积分的几何应用：平面图形的面积", "https://www.bilibili.com/video/BV1x4411878R?p=22", "仙肖醒醒", "16:00"),
+    ("math-analysis", 11): ("8.1 无穷积分的定义与审敛法", "https://www.bilibili.com/video/BV147411K7QY?p=51", "PPQQbili", "20:00"),
+    ("math-analysis", 12): ("9.1 数项级数的收敛性", "https://www.bilibili.com/video/BV147411K7QY?p=62", "PPQQbili", "19:00"),
+    ("math-analysis", 13): ("10.2 一致收敛级数的判别与性质（陈纪修数分下）", "https://www.bilibili.com/video/BV1fu4y1y7Qg?p=18", "浪嬴_Lying", "19:00"),
+    ("math-analysis", 14): ("幂级数与泰勒展开精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=9", "不等价无穷小", "14:00"),
+    ("math-analysis", 15): ("傅里叶级数精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=10", "不等价无穷小", "20:00"),
+    ("math-analysis", 16): ("多元函数的定义、二重极限与连续性", "https://www.bilibili.com/video/BV1XvokBUEuo?p=2", "蕾蕾是个教书匠", "13:00"),
+    ("math-analysis", 17): ("多元函数微分学（上）精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=1", "不等价无穷小", "19:00"),
+    ("math-analysis", 18): ("隐式微分的几何本质（3Blue1Brown）", "https://www.bilibili.com/video/BV1RK411x7Bf", "3Blue1Brown", "15:00"),
+    ("math-analysis", 19): ("Gamma函数入门指北（欧拉积分精讲）", "https://www.bilibili.com/video/BV1cT411H7Hp", "泰勒猫爱丽丝", "08:00"),
+    ("math-analysis", 20): ("二重积分精讲（含三重积分合集）", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=4", "不等价无穷小", "38:00"),
+    ("math-analysis", 21): ("曲线积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=6", "不等价无穷小", "30:00"),
+    ("math-analysis", 22): ("曲面积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=7", "不等价无穷小", "27:00"),
+    ("math-analysis", 23): ("空间直角坐标系与空间向量基础", "https://www.bilibili.com/video/BV1rE411s7RQ?p=1", "jfl看hwl", "31:00"),
+
+    # 解析几何（6章）
+    ("analytic-geometry", 1): ("空间向量数量积与叉积精讲", "https://www.bilibili.com/video/BV1rE411s7RQ?p=2", "jfl看hwl", "22:00"),
+    ("analytic-geometry", 2): ("球面、柱面与空间曲线一般方程", "https://www.bilibili.com/video/BV1rE411s7RQ?p=6", "jfl看hwl", "22:00"),
+    ("analytic-geometry", 3): ("空间平面方程与空间直线方程精讲", "https://www.bilibili.com/video/BV1rE411s7RQ?p=4", "jfl看hwl", "23:00"),
+    ("analytic-geometry", 4): ("二次曲面与空间曲线投影曲线", "https://www.bilibili.com/video/BV1rE411s7RQ?p=7", "jfl看hwl", "30:00"),
+    ("analytic-geometry", 5): ("5-01 二次曲线与直线的相关位置（吕林根第五版4P）", "https://www.bilibili.com/video/BV1C3411P712?p=1", "feierlich", "08:00"),
+    ("analytic-geometry", 6): ("二次曲线/曲面一般理论：直径与共轭方向精讲", "https://www.bilibili.com/video/BV17ZiRYJEGy", "CaraDelta", "30:00"),
+
+    # 高等数学（同济第八版，12章）
+    ("advanced-math", 1): ("第一章-函数与极限-函数的极限精讲", "https://www.bilibili.com/video/BV1MSmYYvE3Y?p=3", "大T-Peachsea", "29:00"),
+    ("advanced-math", 2): ("第二章-微分学-导数及其运算精讲", "https://www.bilibili.com/video/BV1MSmYYvE3Y?p=10", "大T-Peachsea", "14:00"),
+    ("advanced-math", 3): ("求极值微课精讲（宋浩｜高数上册）", "https://www.bilibili.com/video/BV1wN4y1Y7Ky", "宋浩老师官方", "05:00"),
+    ("advanced-math", 4): ("不定积分的第一类换元法（凑微分）", "https://www.bilibili.com/video/BV1x4411878R?p=3", "仙肖醒醒", "15:00"),
+    ("advanced-math", 5): ("牛顿-莱布尼茨公式与定积分计算", "https://www.bilibili.com/video/BV1x4411878R?p=16", "仙肖醒醒", "10:00"),
+    ("advanced-math", 6): ("定积分的几何应用：平面图形的面积", "https://www.bilibili.com/video/BV1x4411878R?p=22", "仙肖醒醒", "16:00"),
+    ("advanced-math", 7): ("微分方程的基本概念与解法精讲", "https://www.bilibili.com/video/BV1x4411878R?p=25", "仙肖醒醒", "13:00"),
+    ("advanced-math", 8): ("空间平面方程与空间解析几何（共8集）", "https://www.bilibili.com/video/BV1rE411s7RQ?p=4", "jfl看hwl", "23:00"),
+    ("advanced-math", 9): ("多元函数微分学（上）精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=1", "不等价无穷小", "19:00"),
+    ("advanced-math", 10): ("二重积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=4", "不等价无穷小", "38:00"),
+    ("advanced-math", 11): ("曲线积分与曲面积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=6", "不等价无穷小", "30:00"),
+    ("advanced-math", 12): ("幂级数泰勒展开与无穷级数精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=9", "不等价无穷小", "14:00"),
+}

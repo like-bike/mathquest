@@ -1,0 +1,430 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  Sigma,
+  Compass,
+  Calculator,
+  Video,
+  Cpu,
+  User as UserIcon,
+  LogOut,
+  Zap,
+  Trophy,
+  Gift,
+  X,
+} from 'lucide-react';
+import { apiRequest, getToken, setToken } from './api';
+import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
+import { AuthView } from './components/AuthView';
+import { DashboardView } from './components/DashboardView';
+import { CourseChaptersView } from './components/CourseChaptersView';
+import { MathArena } from './components/MathArena';
+import { VideoLibraryView } from './components/VideoLibraryView';
+import { ModelsView } from './components/ModelsView';
+import { ProfileView } from './components/ProfileView';
+
+type Tab = 'dashboard' | 'course' | 'arena' | 'videos' | 'models' | 'profile';
+
+export function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [welcomeBanner, setWelcomeBanner] = useState('');
+  const [tab, setTab] = useState<Tab>('dashboard');
+  const [activeCourseSlug, setActiveCourseSlug] = useState<CourseSlug>('math-analysis');
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [models, setModels] = useState<UserModel[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
+  const [activeChapterId, setActiveChapterId] = useState<number | null>(null);
+  const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
+
+  const loadWorkspaceData = useCallback(async () => {
+    const [dashRes, chapRes] = await Promise.all([
+      apiRequest<DashboardData>('/api/dashboard'),
+      apiRequest<{ chapters: Chapter[] }>('/api/chapters'),
+    ]);
+    setDashboard(dashRes);
+    setUser(dashRes.user);
+    setChapters(chapRes.chapters);
+    setModels(dashRes.models);
+    setSelectedModelId((prev) => {
+      if (prev && dashRes.models.some((m) => m.id === prev)) return prev;
+      return dashRes.active_model?.id ?? dashRes.models[0]?.id ?? null;
+    });
+  }, []);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      setAuthChecked(true);
+      return;
+    }
+    loadWorkspaceData()
+      .catch(() => {
+        setToken(null);
+        setUser(null);
+      })
+      .finally(() => setAuthChecked(true));
+  }, [loadWorkspaceData]);
+
+  const handleAuthSuccess = (loggedUser: User, gift?: string) => {
+    setUser(loggedUser);
+    if (gift) setWelcomeBanner(gift);
+    loadWorkspaceData();
+  };
+
+  const handleLogout = async () => {
+    await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setToken(null);
+    setUser(null);
+    setDashboard(null);
+    setTab('dashboard');
+  };
+
+  const handleModelUpdated = (updated: UserModel) => {
+    setModels((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    setDashboard((prev) => {
+      if (!prev) return prev;
+      const newModels = prev.models.map((m) => (m.id === updated.id ? updated : m));
+      const freeModel = newModels.find((m) => m.is_builtin);
+      return {
+        ...prev,
+        models: newModels,
+        active_model: prev.active_model?.id === updated.id ? updated : prev.active_model,
+        stats: {
+          ...prev.stats,
+          total_tokens_used: newModels.reduce((s, m) => s + m.used_tokens, 0),
+          total_requests: newModels.reduce((s, m) => s + m.used_requests, 0),
+          free_questions_remaining: freeModel ? freeModel.remaining_messages : prev.stats.free_questions_remaining,
+          free_questions_limit: freeModel ? freeModel.quota_limit_messages : prev.stats.free_questions_limit,
+        },
+      };
+    });
+  };
+
+  const handleGoCourse = (slug: CourseSlug, chapterId?: number) => {
+    setActiveCourseSlug(slug);
+    setActiveChapterId(chapterId ?? null);
+    setTab('course');
+  };
+
+  const handleEnterLevel = (levelId: number) => {
+    setActiveLevelId(levelId);
+    setTab('arena');
+  };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-cyan-400 text-sm">
+        正在初始化 MathQuest 数理通关学院...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthView onSuccess={handleAuthSuccess} />;
+  }
+
+  const activeModel = models.find((m) => m.id === selectedModelId) || models[0] || null;
+  const activeCourseSummary =
+    dashboard?.courses.find((c) => c.slug === activeCourseSlug) || dashboard?.courses[0] || null;
+  const courseChapters = chapters.filter((ch) => ch.course_slug === activeCourseSlug);
+
+  const courseNavs: { slug: CourseSlug; label: string; sub: string; icon: React.ReactNode; activeCls: string }[] = [
+    {
+      slug: 'math-analysis',
+      label: '数学分析（第六版）',
+      sub: '23 章 · 上下册',
+      icon: <Sigma className="w-4 h-4 text-cyan-400" />,
+      activeCls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/45',
+    },
+    {
+      slug: 'analytic-geometry',
+      label: '解析几何（第五版）',
+      sub: '6 章 · 吕林根',
+      icon: <Compass className="w-4 h-4 text-violet-400" />,
+      activeCls: 'bg-violet-500/15 text-violet-300 border-violet-500/45',
+    },
+    {
+      slug: 'advanced-math',
+      label: '高等数学（同济八版）',
+      sub: '12 章 · 上下册',
+      icon: <Calculator className="w-4 h-4 text-emerald-400" />,
+      activeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45',
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col md:flex-row">
+      {/* Left Sidebar */}
+      <aside className="w-full md:w-68 shrink-0 bg-[#090f1d]/95 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col justify-between p-4">
+        <div className="space-y-5">
+          {/* Brand + Mobile Quick Account Strip */}
+          <div className="flex items-center justify-between gap-3 px-2 pt-1">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-violet-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                <Sigma className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-base font-bold text-white tracking-tight">MathQuest</div>
+                <div className="text-[11px] text-cyan-400/90 font-mono">数理通关学院</div>
+              </div>
+            </div>
+
+            <div className="flex md:hidden items-center gap-2">
+              {activeModel && (
+                <button
+                  onClick={() => setTab('models')}
+                  className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-emerald-300 flex items-center gap-1"
+                >
+                  <Zap className="w-3 h-3 text-amber-400" />
+                  {activeModel.quota_unit === 'messages'
+                    ? `${activeModel.remaining_messages}次`
+                    : `${Math.max(0, 100 - activeModel.usage_percent).toFixed(0)}%`}
+                </button>
+              )}
+              <button
+                onClick={() => setTab('profile')}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
+                style={{ backgroundColor: user.avatar_color || '#06b6d4' }}
+                title="个人中心"
+              >
+                {user.display_name.slice(0, 1).toUpperCase()}
+              </button>
+              <button
+                onClick={handleLogout}
+                title="退出登录"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 bg-slate-900 border border-slate-800"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Primary Nav */}
+          <div className="space-y-1">
+            <button
+              onClick={() => setTab('dashboard')}
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer border ${
+                tab === 'dashboard'
+                  ? 'bg-gradient-to-r from-cyan-500/20 to-violet-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border-transparent'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span>总控制区（三科总览）</span>
+            </button>
+          </div>
+
+          {/* Separate Subject Course Sections */}
+          <div className="space-y-1.5">
+            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              学科独立板块
+            </div>
+            {courseNavs.map((c) => {
+              const isActive = (tab === 'course' || tab === 'arena') && activeCourseSlug === c.slug;
+              return (
+                <button
+                  key={c.slug}
+                  onClick={() => handleGoCourse(c.slug)}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
+                    isActive
+                      ? c.activeCls
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900/80 border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {c.icon}
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate">{c.label}</div>
+                      <div className="text-[10px] text-slate-500">{c.sub}</div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tools Nav */}
+          <div className="space-y-1">
+            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              资源与设置
+            </div>
+            <button
+              onClick={() => setTab('videos')}
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                tab === 'videos'
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+              }`}
+            >
+              <Video className="w-4 h-4" /> 精品视频直达导航
+            </button>
+            <button
+              onClick={() => setTab('models')}
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                tab === 'models'
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+              }`}
+            >
+              <Cpu className="w-4 h-4" /> 模型与免费额度
+            </button>
+            <button
+              onClick={() => setTab('profile')}
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                tab === 'profile'
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+              }`}
+            >
+              <UserIcon className="w-4 h-4" /> 个人中心
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Quota & User Card */}
+        <div className="hidden md:block pt-4 border-t border-slate-800/80 space-y-3">
+          {activeModel && (
+            <button
+              onClick={() => setTab('models')}
+              className="w-full text-left p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-cyan-500/40 transition cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                <span className="flex items-center gap-1">
+                  <Zap className="w-3 h-3 text-amber-400" /> AI 提问剩余
+                </span>
+                <span className="font-mono text-emerald-300">
+                  {activeModel.quota_unit === 'messages'
+                    ? `${activeModel.remaining_messages}/${activeModel.quota_limit_messages}次`
+                    : `${Math.max(0, 100 - activeModel.usage_percent).toFixed(0)}%`}
+                </span>
+              </div>
+              <div className="text-xs font-medium text-slate-200 truncate mb-1.5">
+                {activeModel.name}
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400"
+                  style={{ width: `${Math.max(4, 100 - activeModel.usage_percent)}%` }}
+                />
+              </div>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between gap-2 px-1">
+            <button
+              onClick={() => setTab('profile')}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+            >
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
+                style={{ backgroundColor: user.avatar_color || '#06b6d4' }}
+              >
+                {user.display_name.slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white group-hover:text-cyan-300 truncate">
+                  {user.display_name}
+                </div>
+                <div className="text-[11px] text-amber-300 flex items-center gap-1">
+                  <Trophy className="w-3 h-3" /> {user.xp} XP
+                </div>
+              </div>
+            </button>
+            <button
+              onClick={handleLogout}
+              title="退出登录"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-900 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <div className="max-w-[1440px] mx-auto space-y-5">
+          {welcomeBanner && (
+            <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2">
+                <Gift className="w-4 h-4 text-emerald-400 shrink-0" />
+                {welcomeBanner}
+              </span>
+              <button
+                onClick={() => setWelcomeBanner('')}
+                className="text-emerald-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {tab === 'dashboard' && dashboard && (
+            <DashboardView
+              data={dashboard}
+              selectedModelId={selectedModelId}
+              onSelectModel={setSelectedModelId}
+              onModelUpdated={handleModelUpdated}
+              onEnterLevel={handleEnterLevel}
+              onGoCourse={handleGoCourse}
+              onOpenModels={() => setTab('models')}
+              onOpenVideos={() => setTab('videos')}
+            />
+          )}
+
+          {tab === 'course' && activeCourseSummary && (
+            <CourseChaptersView
+              course={activeCourseSummary}
+              chapters={courseChapters}
+              initialChapterId={activeChapterId}
+              onEnterLevel={handleEnterLevel}
+              onChaptersRefresh={loadWorkspaceData}
+            />
+          )}
+
+          {tab === 'arena' && activeLevelId !== null && (
+            <MathArena
+              levelId={activeLevelId}
+              models={models}
+              selectedModelId={selectedModelId}
+              onSelectModel={setSelectedModelId}
+              onModelUpdated={handleModelUpdated}
+              onOpenModelManager={() => setTab('models')}
+              onBack={() => setTab('course')}
+              onNavigateLevel={(id) => setActiveLevelId(id)}
+              onProgressChanged={loadWorkspaceData}
+            />
+          )}
+
+          {tab === 'videos' && dashboard && (
+            <VideoLibraryView
+              courses={dashboard.courses}
+              chapters={chapters}
+              onGoCourseChapter={(slug, chId) => handleGoCourse(slug, chId)}
+            />
+          )}
+
+          {tab === 'models' && (
+            <ModelsView models={models} onRefresh={loadWorkspaceData} />
+          )}
+
+          {tab === 'profile' && (
+            <ProfileView
+              user={user}
+              dashboard={dashboard}
+              onUserUpdated={(u) => {
+                setUser(u);
+                loadWorkspaceData();
+              }}
+              onLogout={handleLogout}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;
