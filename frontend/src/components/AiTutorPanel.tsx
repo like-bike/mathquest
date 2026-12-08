@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Send, Trash2, Sparkles, SlidersHorizontal, Zap, ExternalLink, Copy, Check } from 'lucide-react';
-import { apiRequest } from '../api';
+import { Bot, Send, Trash2, Sparkles, SlidersHorizontal, Zap, ExternalLink, Copy, Check, ImagePlus } from 'lucide-react';
+import { apiRequest, getToken } from '../api';
 import type { ChatMessage, CourseSlug, UserModel } from '../types';
+import { MathText } from './MathText';
 
 interface AiTutorPanelProps {
   models: UserModel[];
@@ -40,7 +41,7 @@ function renderMessageContent(text: string) {
                 if (part.startsWith('**') && part.endsWith('**')) {
                   return (
                     <strong key={pIdx} className="font-semibold text-white">
-                      {part.slice(2, -2)}
+                      <MathText text={part.slice(2, -2)} />
                     </strong>
                   );
                 }
@@ -54,7 +55,7 @@ function renderMessageContent(text: string) {
                     </code>
                   );
                 }
-                return <React.Fragment key={pIdx}>{part}</React.Fragment>;
+                return <MathText key={pIdx} text={part} />;
               })}
               {lineIdx < lines.length - 1 && '\n'}
             </React.Fragment>
@@ -82,6 +83,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const [error, setError] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const activeModel = models.find((m) => m.id === selectedModelId) || models[0] || null;
 
@@ -136,6 +138,47 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
       setError(err.message || '模型调用失败');
     } finally {
       setSending(false);
+    }
+  };
+
+  const sendImageQuestion = async (file: File) => {
+    if (sending) return;
+    setError('');
+    const promptText = input.trim() || '请帮我识别图片里的数学题，并用通俗易懂的步骤详细讲解思路。';
+    setInput('');
+    setMessages((prev) => [...prev, { role: 'user', content: `📷 [已上传题目图片] ${promptText}` }]);
+    setSending(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('question', promptText);
+      if (activeModel?.id) formData.append('model_id_ref', String(activeModel.id));
+      if (levelId !== undefined) formData.append('level_id', String(levelId));
+      if (courseSlug) formData.append('course_slug', courseSlug);
+      const token = getToken();
+      const res = await fetch('/api/ai/chat-image', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.detail || '图片提问失败');
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: data.reply,
+          tokens_used: data.tokens_used,
+          handoff_url: data.handoff_url,
+          handoff_prompt: data.handoff_prompt,
+        },
+      ]);
+      if (data.model) onModelUpdated(data.model);
+    } catch (err: any) {
+      setError(err.message || '图片提问失败');
+    } finally {
+      setSending(false);
+      if (imageInputRef.current) imageInputRef.current.value = '';
     }
   };
 
@@ -313,7 +356,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         ))}
       </div>
 
-      {/* Input */}
+      {/* Input + Photo-Ask */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -322,10 +365,29 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         className="p-3 bg-slate-950/60 flex items-center gap-2"
       >
         <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/bmp"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) sendImageQuestion(file);
+          }}
+          className="hidden"
+        />
+        <button
+          type="button"
+          disabled={sending}
+          onClick={() => imageInputRef.current?.click()}
+          title="拍照 / 上传数学题图片问 AI"
+          className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 hover:text-cyan-200 transition disabled:opacity-40 cursor-pointer shrink-0"
+        >
+          <ImagePlus className="w-4 h-4" />
+        </button>
+        <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="输入你的数学问题（如：怎么用格林公式）..."
+          placeholder="输入数学问题，或点左侧图标传图问 AI..."
           className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
         />
         <button

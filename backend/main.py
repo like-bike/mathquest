@@ -1043,6 +1043,59 @@ def clear_chat_history(level_id: int | None = None, user=Depends(get_current_use
     return {"ok": True}
 
 
+@app.post("/api/ai/chat-image")
+async def ai_chat_image(
+    file: UploadFile = File(...),
+    question: str = Form(default="请帮我识别图片里的数学题，并用通俗易懂的步骤详细讲解思路。"),
+    model_id_ref: int | None = Form(default=None),
+    level_id: int | None = Form(default=None),
+    course_slug: str = Form(default=""),
+    user=Depends(get_current_user),
+):
+    suffix = Path(file.filename or "question.png").suffix.lower()
+    if suffix not in {".png", ".jpg", ".jpeg", ".webp", ".bmp"}:
+        raise HTTPException(status_code=400, detail="请上传 PNG / JPG / WEBP / BMP 格式的题目图片")
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="图片大小不能超过 10MB")
+
+    filename = f"ai_u{user['id']}_{secrets.token_hex(6)}{suffix}"
+    dest = ANSWER_IMAGES_DIR / filename
+    dest.write_bytes(content)
+
+    try:
+        ocr_res = await recognize_answer_image(
+            dest,
+            question_prompt=question,
+            question_type="expression",
+            model_row=None,
+        )
+        raw_text = (ocr_res.get("raw_text") or "").strip()
+    except Exception:
+        raw_text = ""
+
+    combined_msg = (
+        f"【我上传了一张数学题图片】\n图片识别文字：\n{raw_text}\n\n我的问题：{question}"
+        if raw_text
+        else f"【我上传了一张数学题图片，但本地 OCR 未能完整识别文字】\n我的问题：{question}"
+    )
+
+    chat_res = await ai_chat(
+        ChatReq(
+            message=combined_msg,
+            model_id_ref=model_id_ref,
+            level_id=level_id,
+            course_slug=course_slug or None,
+        ),
+        user=user,
+    )
+    return {
+        **chat_res,
+        "image_url": f"/api/answer-images/{filename}",
+        "ocr_text": raw_text,
+    }
+
+
 @app.post("/api/ai/chat")
 async def ai_chat(req: ChatReq, user=Depends(get_current_user)):
     with db_session() as conn:
