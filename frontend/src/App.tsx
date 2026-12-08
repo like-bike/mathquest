@@ -16,6 +16,7 @@ import {
   Shield,
   BookmarkCheck,
   Timer,
+  Bot,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -29,8 +30,9 @@ import { ProfileView } from './components/ProfileView';
 import { AdminView } from './components/AdminView';
 import { WrongBookView } from './components/WrongBookView';
 import { MockExamView } from './components/MockExamView';
+import { AiTutorPanel } from './components/AiTutorPanel';
 
-type Tab = 'dashboard' | 'course' | 'arena' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
+type Tab = 'dashboard' | 'course' | 'arena' | 'ai' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -202,13 +204,14 @@ export function App() {
             <div className="flex md:hidden items-center gap-1.5">
               {activeModel && (
                 <button
-                  onClick={() => handleSwitchTab('models')}
-                  className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-emerald-300 flex items-center gap-1"
+                  onClick={() => handleSwitchTab('ai')}
+                  title="打开 AI 数学答疑"
+                  className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-emerald-300 flex items-center gap-1 cursor-pointer"
                 >
                   <Zap className="w-3 h-3 text-amber-400" />
                   {activeModel.quota_unit === 'messages'
-                    ? `${activeModel.remaining_messages}次`
-                    : `${Math.max(0, 100 - activeModel.usage_percent).toFixed(0)}%`}
+                    ? `AI ${activeModel.remaining_messages}次`
+                    : `AI ${Math.max(0, 100 - activeModel.usage_percent).toFixed(0)}%`}
                 </button>
               )}
               <button
@@ -281,6 +284,16 @@ export function App() {
               <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 资源与设置
               </div>
+              <button
+                onClick={() => handleSwitchTab('ai')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                  tab === 'ai'
+                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                    : 'text-cyan-300 hover:text-white hover:bg-cyan-500/10 border-transparent'
+                }`}
+              >
+                <Bot className="w-4 h-4 text-cyan-400" /> AI 数学答疑提问
+              </button>
               <button
                 onClick={() => handleSwitchTab('wrongbook')}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
@@ -357,12 +370,13 @@ export function App() {
         <div className="hidden md:block pt-4 border-t border-slate-800/80 space-y-3">
           {activeModel && (
             <button
-              onClick={() => setTab('models')}
-              className="w-full text-left p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-cyan-500/40 transition cursor-pointer"
+              onClick={() => handleSwitchTab('ai')}
+              title="点击直接进入 AI 数学答疑提问界面"
+              className="w-full text-left p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-cyan-500/50 transition cursor-pointer"
             >
               <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                <span className="flex items-center gap-1">
-                  <Zap className="w-3 h-3 text-amber-400" /> AI 提问剩余
+                <span className="flex items-center gap-1 text-cyan-300 font-medium">
+                  <Zap className="w-3 h-3 text-amber-400" /> AI 提问（点击直达）
                 </span>
                 <span className="font-mono text-emerald-300">
                   {activeModel.quota_unit === 'messages'
@@ -466,6 +480,19 @@ export function App() {
               onNavigateLevel={(id) => setActiveLevelId(id)}
               onProgressChanged={loadWorkspaceData}
             />
+          )}
+
+          {tab === 'ai' && (
+            <div className="max-w-4xl mx-auto h-[calc(100vh-140px)] min-h-[540px]">
+              <AiTutorPanel
+                models={models}
+                selectedModelId={selectedModelId}
+                onSelectModel={setSelectedModelId}
+                onModelUpdated={handleModelUpdated}
+                onOpenModelManager={() => handleSwitchTab('models')}
+                courseSlug={activeCourseSlug}
+              />
+            </div>
           )}
 
           {tab === 'wrongbook' && (
