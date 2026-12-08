@@ -8,7 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiRequest } from '../api';
-import type { CourseSlug } from '../types';
+import type { CourseSlug, CourseSummary } from '../types';
 import { MathText } from './MathText';
 
 interface WrongBookItem {
@@ -34,10 +34,11 @@ interface WrongBookItem {
 }
 
 interface WrongBookViewProps {
+  courses?: CourseSummary[];
   onEnterLevel: (levelId: number) => void;
 }
 
-export const WrongBookView: React.FC<WrongBookViewProps> = ({ onEnterLevel }) => {
+export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEnterLevel }) => {
   const [items, setItems] = useState<WrongBookItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | CourseSlug>('all');
@@ -77,10 +78,14 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ onEnterLevel }) =>
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'all', label: `全部 (${items.length})` },
-            { id: 'math-analysis', label: '数学分析' },
-            { id: 'analytic-geometry', label: '解析几何' },
-            { id: 'advanced-math', label: '高等数学' },
-            { id: 'higher-algebra', label: '高等代数' },
+            ...(courses.length > 0
+              ? courses.map((c) => ({ id: c.slug, label: c.short_title }))
+              : [
+                  { id: 'math-analysis', label: '数学分析' },
+                  { id: 'analytic-geometry', label: '解析几何' },
+                  { id: 'advanced-math', label: '高等数学' },
+                  { id: 'higher-algebra', label: '高等代数' },
+                ]),
           ].map((t) => (
             <button
               key={t.id}

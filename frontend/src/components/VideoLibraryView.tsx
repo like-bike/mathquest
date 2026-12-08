@@ -146,6 +146,7 @@ const OPEN_COURSES = [
 ];
 
 export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({
+  courses,
   chapters,
   onGoCourseChapter,
 }) => {
@@ -161,7 +162,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({
         <div className="flex items-center gap-2 text-cyan-400 text-xs font-mono">
           <Video className="w-4 h-4" /> CURATED VIDEO NAVIGATION · DIRECT OFFICIAL LINKS
         </div>
-        <h2 className="text-2xl font-bold text-white">四科精品教学视频导航（直达原站观看）</h2>
+        <h2 className="text-2xl font-bold text-white">全 {courses.length} 科精品教学视频导航（直达原站观看）</h2>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
           所有外部视频均已逐集实测核对真实分P标题与时长。为严格尊重原作者版权，本平台<strong>仅提供原站外链跳转</strong>，不搬运、不转载、不托管第三方视频；点击任意章节的「前往原站观看」即可直达对应课程分集。
         </p>
@@ -242,10 +243,10 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({
           <div className="flex flex-wrap gap-1.5">
             {[
               { id: 'all', label: `全部 ${chapters.length} 章` },
-              { id: 'math-analysis', label: '数学分析 (23)' },
-              { id: 'analytic-geometry', label: '解析几何 (6)' },
-              { id: 'advanced-math', label: '高等数学 (12)' },
-              { id: 'higher-algebra', label: '高等代数 (10)' },
+              ...courses.map((c) => ({
+                id: c.slug,
+                label: `${c.short_title} (${c.total_chapters})`,
+              })),
             ].map((t) => (
               <button
                 key={t.id}

@@ -70,7 +70,7 @@ export const AdminView: React.FC = () => {
           </div>
           <h2 className="text-2xl font-bold text-white">站长数据看板（注册与使用实时监控）</h2>
           <p className="text-xs text-slate-400">
-            实时统计云端数据库中的所有注册用户、活跃学习人数、三科做题热度与 AI 提问次数。
+            实时统计云端数据库中的所有注册用户、活跃学习人数、各学科做题热度与 AI 提问次数。
           </p>
         </div>
         <button

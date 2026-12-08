@@ -271,7 +271,7 @@ export function App() {
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4" />
-                <span>总控制区（三科总览）</span>
+                <span>总控制区（全 {dashboard?.courses.length ?? 4} 科总览）</span>
               </button>
             </div>
 
@@ -540,11 +540,11 @@ export function App() {
           )}
 
           {tab === 'wrongbook' && (
-            <WrongBookView onEnterLevel={handleEnterLevel} />
+            <WrongBookView courses={dashboard?.courses || []} onEnterLevel={handleEnterLevel} />
           )}
 
           {tab === 'mockexam' && (
-            <MockExamView onProgressChanged={loadWorkspaceData} />
+            <MockExamView courses={dashboard?.courses || []} onProgressChanged={loadWorkspaceData} />
           )}
 
           {tab === 'videos' && dashboard && (

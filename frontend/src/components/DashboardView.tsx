@@ -182,7 +182,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-[#0d1322]/90 border border-slate-800/90 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">全三科总进度</span>
+            <span className="text-xs text-slate-400">全 {stats.total_courses} 科总进度</span>
             <Layers className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="flex items-end justify-between">
@@ -265,7 +265,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="rounded-2xl bg-[#0d1322]/90 border border-slate-800/90 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-white">全书章节进度总览（四科互通）</h3>
+                <h3 className="text-base font-semibold text-white">全书章节进度总览（{stats.total_courses} 科互通）</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   按学科筛选全书 {chapter_progress.length} 章，点击任意章节直达对应板块视频与闯关
                 </p>
@@ -273,10 +273,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { id: 'all', label: `全部 (${chapter_progress.length})` },
-                  { id: 'math-analysis', label: '数学分析 (23)' },
-                  { id: 'analytic-geometry', label: '解析几何 (6)' },
-                  { id: 'advanced-math', label: '高等数学 (12)' },
-                  { id: 'higher-algebra', label: '高等代数 (10)' },
+                  ...courses.map((c) => ({
+                    id: c.slug,
+                    label: `${c.short_title} (${c.total_chapters})`,
+                  })),
                 ].map((tabItem) => (
                   <button
                     key={tabItem.id}
