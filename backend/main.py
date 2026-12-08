@@ -3,7 +3,7 @@ import os
 import random
 import secrets
 import webbrowser
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -1213,6 +1213,39 @@ async def ai_chat(req: ChatReq, user=Depends(get_current_user)):
 
 # ---------- Wrong Book, Mock Exam & Leaderboard ----------
 
+EBBINGHAUS_INTERVALS = [1, 3, 7, 14]
+
+
+def _compute_ebbinghaus(row_dict: dict) -> dict:
+    stage = int(row_dict.get("review_stage") or 0)
+    base_str = (row_dict.get("last_reviewed_at") or row_dict.get("updated_at") or "")[:10]
+    today_d = date.today()
+    try:
+        base_d = date.fromisoformat(base_str) if base_str else today_d
+    except ValueError:
+        base_d = today_d
+
+    if stage >= len(EBBINGHAUS_INTERVALS):
+        row_dict["review_stage"] = stage
+        row_dict["next_review_date"] = ""
+        row_dict["is_due_today"] = False
+        row_dict["due_label"] = "已完成 4 轮复习 · 稳固掌握"
+        return row_dict
+
+    interval = EBBINGHAUS_INTERVALS[stage]
+    next_d = base_d + timedelta(days=interval)
+    diff = (next_d - today_d).days
+    row_dict["review_stage"] = stage
+    row_dict["next_review_date"] = next_d.isoformat()
+    if diff <= 0:
+        row_dict["is_due_today"] = True
+        row_dict["due_label"] = f"今日待复习（第 {stage + 1} 轮 · {interval}天记忆周期）"
+    else:
+        row_dict["is_due_today"] = False
+        row_dict["due_label"] = f"{diff} 天后复习（第 {stage + 1} 轮 · {interval}天周期）"
+    return row_dict
+
+
 @app.get("/api/wrong-book")
 def list_wrong_book(user=Depends(get_current_user)):
     with db_session() as conn:
@@ -1233,7 +1266,173 @@ def list_wrong_book(user=Depends(get_current_user)):
             """,
             (user["id"],),
         ).fetchall()
-        return {"items": [dict(r) for r in rows]}
+        items = [_compute_ebbinghaus(dict(r)) for r in rows]
+        # Sort due-today items to the top
+        items.sort(key=lambda x: (0 if x["is_due_today"] else 1, x.get("updated_at") or ""), reverse=False)
+        due_count = sum(1 for x in items if x["is_due_today"])
+        return {"items": items, "due_count": due_count}
+
+
+@app.post("/api/wrong-book/{level_id}/review")
+def mark_wrong_book_reviewed(level_id: int, user=Depends(get_current_user)):
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT * FROM wrong_book WHERE user_id = ? AND level_id = ?",
+            (user["id"], level_id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="错题记录不存在")
+        next_stage = min(len(EBBINGHAUS_INTERVALS), int(row["review_stage"] or 0) + 1)
+        now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            "UPDATE wrong_book SET review_stage = ?, last_reviewed_at = ? WHERE user_id = ? AND level_id = ?",
+            (next_stage, now_str, user["id"], level_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM wrong_book WHERE user_id = ? AND level_id = ?",
+            (user["id"], level_id),
+        ).fetchone()
+        return {"ok": True, "item": _compute_ebbinghaus(dict(updated))}
+
+
+class ChapterNoteReq(BaseModel):
+    content: str = Field(default="", max_length=12000)
+
+
+@app.get("/api/chapters/{chapter_id}/note")
+def get_chapter_note(chapter_id: int, user=Depends(get_current_user)):
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT content, updated_at FROM user_chapter_notes WHERE user_id = ? AND chapter_id = ?",
+            (user["id"], chapter_id),
+        ).fetchone()
+        return {
+            "chapter_id": chapter_id,
+            "content": row["content"] if row else "",
+            "updated_at": row["updated_at"] if row else "",
+        }
+
+
+@app.put("/api/chapters/{chapter_id}/note")
+def save_chapter_note(chapter_id: int, req: ChapterNoteReq, user=Depends(get_current_user)):
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    with db_session() as conn:
+        conn.execute(
+            """
+            INSERT INTO user_chapter_notes (user_id, chapter_id, content, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id, chapter_id) DO UPDATE SET
+                content = excluded.content,
+                updated_at = excluded.updated_at
+            """,
+            (user["id"], chapter_id, req.content.strip(), now_str),
+        )
+    return {"ok": True, "chapter_id": chapter_id, "content": req.content.strip(), "updated_at": now_str}
+
+
+@app.get("/api/notes/export")
+def export_user_study_notes(course_slug: str = "all", user=Depends(get_current_user)):
+    with db_session() as conn:
+        note_rows = conn.execute(
+            "SELECT chapter_id, content, updated_at FROM user_chapter_notes WHERE user_id = ?",
+            (user["id"],),
+        ).fetchall()
+        note_map = {r["chapter_id"]: r["content"] for r in note_rows if (r["content"] or "").strip()}
+
+        if course_slug and course_slug != "all":
+            ch_rows = conn.execute(
+                """
+                SELECT ch.*, c.slug AS course_slug, c.title AS course_title, c.short_title AS course_short_title
+                FROM chapters ch JOIN courses c ON c.id = ch.course_id
+                WHERE c.slug = ?
+                ORDER BY ch.order_index ASC
+                """,
+                (course_slug,),
+            ).fetchall()
+        else:
+            ch_rows = conn.execute(
+                """
+                SELECT ch.*, c.slug AS course_slug, c.title AS course_title, c.short_title AS course_short_title
+                FROM chapters ch JOIN courses c ON c.id = ch.course_id
+                ORDER BY c.order_index ASC, ch.order_index ASC
+                """
+            ).fetchall()
+
+        chapters_out = []
+        for ch in ch_rows:
+            kps = json.loads(ch["key_points_json"] or "[]")
+            fms = json.loads(ch["formulas_json"] or "[]")
+            chapters_out.append(
+                {
+                    "chapter_id": ch["id"],
+                    "course_slug": ch["course_slug"],
+                    "course_title": ch["course_title"],
+                    "title": ch["title"],
+                    "volume": ch["volume"],
+                    "key_points": kps,
+                    "formulas": fms,
+                    "personal_note": note_map.get(ch["id"], ""),
+                }
+            )
+        return {"chapters": chapters_out, "personal_notes_count": len(note_map)}
+
+
+@app.get("/api/activity-heatmap")
+def get_activity_heatmap(days: int = 90, user=Depends(get_current_user)):
+    days = max(14, min(180, days))
+    today_d = date.today()
+    start_d = today_d - timedelta(days=days - 1)
+    start_iso = start_d.isoformat()
+
+    with db_session() as conn:
+        time_rows = conn.execute(
+            "SELECT study_date, minutes FROM user_study_time WHERE user_id = ? AND study_date >= ?",
+            (user["id"], start_iso),
+        ).fetchall()
+        min_map = {r["study_date"]: int(r["minutes"] or 0) for r in time_rows}
+
+        solved_rows = conn.execute(
+            """
+            SELECT substr(completed_at, 1, 10) AS d, COUNT(*) AS cnt
+            FROM user_progress
+            WHERE user_id = ? AND status = 'completed' AND completed_at IS NOT NULL AND substr(completed_at, 1, 10) >= ?
+            GROUP BY substr(completed_at, 1, 10)
+            """,
+            (user["id"], start_iso),
+        ).fetchall()
+        solved_map = {r["d"]: int(r["cnt"] or 0) for r in solved_rows}
+
+    grid = []
+    total_active_days = 0
+    total_minutes = 0
+    total_solved = 0
+    for offset in range(days):
+        d_iso = (start_d + timedelta(days=offset)).isoformat()
+        m = min_map.get(d_iso, 0)
+        s = solved_map.get(d_iso, 0)
+        score = m + s * 5
+        if score == 0:
+            level = 0
+        elif score < 10:
+            level = 1
+        elif score < 25:
+            level = 2
+        elif score < 50:
+            level = 3
+        else:
+            level = 4
+        if score > 0:
+            total_active_days += 1
+        total_minutes += m
+        total_solved += s
+        grid.append({"date": d_iso, "minutes": m, "solved": s, "level": level})
+
+    return {
+        "days": grid,
+        "total_active_days": total_active_days,
+        "total_minutes": total_minutes,
+        "total_solved": total_solved,
+    }
 
 
 @app.delete("/api/wrong-book/{level_id}")
@@ -1755,6 +1954,57 @@ def get_admin_stats(admin=Depends(require_admin)):
             """
         ).fetchall()
 
+        # Last 14 days daily trend (new users, active learners, solved count)
+        today_d = date.today()
+        start_14 = (today_d - timedelta(days=13)).isoformat()
+        new_u_rows = conn.execute(
+            "SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS cnt FROM users WHERE substr(created_at, 1, 10) >= ? GROUP BY d",
+            (start_14,),
+        ).fetchall()
+        new_u_map = {r["d"]: int(r["cnt"] or 0) for r in new_u_rows}
+
+        act_rows = conn.execute(
+            "SELECT study_date AS d, COUNT(DISTINCT user_id) AS cnt FROM user_study_time WHERE study_date >= ? GROUP BY d",
+            (start_14,),
+        ).fetchall()
+        act_map = {r["d"]: int(r["cnt"] or 0) for r in act_rows}
+
+        sol_rows = conn.execute(
+            "SELECT substr(completed_at, 1, 10) AS d, COUNT(*) AS cnt FROM user_progress WHERE status = 'completed' AND completed_at IS NOT NULL AND substr(completed_at, 1, 10) >= ? GROUP BY d",
+            (start_14,),
+        ).fetchall()
+        sol_map = {r["d"]: int(r["cnt"] or 0) for r in sol_rows}
+
+        daily_trend = []
+        for offset in range(14):
+            d_iso = (today_d - timedelta(days=13 - offset)).isoformat()
+            daily_trend.append(
+                {
+                    "date": d_iso,
+                    "label": d_iso[5:],
+                    "new_users": new_u_map.get(d_iso, 0),
+                    "active_learners": act_map.get(d_iso, 0),
+                    "solved_count": sol_map.get(d_iso, 0),
+                }
+            )
+
+        # Top 10 most-missed questions across the whole site
+        hardest_rows = conn.execute(
+            """
+            SELECT l.id AS level_id, l.title AS level_title, l.difficulty,
+                   ch.title AS chapter_title, c.short_title AS course_short_title,
+                   COUNT(DISTINCT wb.user_id) AS wrong_users,
+                   COALESCE(SUM(wb.wrong_count), 0) AS total_wrongs
+            FROM wrong_book wb
+            JOIN levels l ON l.id = wb.level_id
+            JOIN chapters ch ON ch.id = l.chapter_id
+            JOIN courses c ON c.id = ch.course_id
+            GROUP BY l.id
+            ORDER BY total_wrongs DESC, wrong_users DESC
+            LIMIT 10
+            """
+        ).fetchall()
+
         return {
             "summary": {
                 "total_users": int(total_users or 0),
@@ -1768,6 +2018,8 @@ def get_admin_stats(admin=Depends(require_admin)):
             },
             "courses": [dict(r) for r in course_stats_rows],
             "users": [dict(r) for r in user_rows],
+            "daily_trend": daily_trend,
+            "hardest_levels": [dict(r) for r in hardest_rows],
         }
 
 

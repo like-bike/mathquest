@@ -330,9 +330,21 @@ def init_db():
                 PRIMARY KEY (user_id, quest_key, claim_period),
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS user_chapter_notes (
+                user_id INTEGER NOT NULL,
+                chapter_id INTEGER NOT NULL,
+                content TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (user_id, chapter_id),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
+            );
             """
         )
 
         _ensure_column(conn, "chat_messages", "course_slug", "TEXT DEFAULT ''")
         _ensure_column(conn, "users", "last_active_date", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "wrong_book", "review_stage", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "wrong_book", "last_reviewed_at", "TEXT NOT NULL DEFAULT ''")
         conn.execute("UPDATE user_models SET auth_type = 'builtin' WHERE is_builtin = 1")

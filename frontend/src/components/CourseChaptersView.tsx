@@ -14,6 +14,9 @@ import {
   AlertTriangle,
   Lightbulb,
   ArrowLeft,
+  Save,
+  Printer,
+  FileEdit,
 } from 'lucide-react';
 import { apiRequest, getToken } from '../api';
 import type { Chapter, CourseSummary } from '../types';
@@ -41,6 +44,9 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
   const [mobileShowDetail, setMobileShowDetail] = useState<boolean>(Boolean(initialChapterId));
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
+  const [personalNote, setPersonalNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteSavedMsg, setNoteSavedMsg] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -65,9 +71,81 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
     visibleChapters[0] ||
     chapters[0];
 
+  useEffect(() => {
+    if (!activeChapter) return;
+    setNoteSavedMsg('');
+    apiRequest<{ content: string }>(`/api/chapters/${activeChapter.id}/note`)
+      .then((res) => setPersonalNote(res.content || ''))
+      .catch(() => setPersonalNote(''));
+  }, [activeChapter?.id]);
+
   if (!activeChapter) {
     return <div className="text-slate-400 text-sm">正在加载本学科全书章节...</div>;
   }
+
+  const handleSaveNote = async () => {
+    setSavingNote(true);
+    setNoteSavedMsg('');
+    try {
+      await apiRequest(`/api/chapters/${activeChapter.id}/note`, {
+        method: 'PUT',
+        body: JSON.stringify({ content: personalNote }),
+      });
+      setNoteSavedMsg('已同步至云端！');
+      window.setTimeout(() => setNoteSavedMsg(''), 2500);
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handlePrintStudySheet = () => {
+    const win = window.open('', '_blank', 'width=900,height=720');
+    if (!win) return;
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+    const secHtml = (activeChapter.knowledge_notes?.sections || [])
+      .map(
+        (sec) => `
+        <div class="sec">
+          <h3>${esc(sec.code)} ${esc(sec.title)}</h3>
+          ${(sec.definitions || []).map((d) => `<p><strong>定义：</strong>${esc(d)}</p>`).join('')}
+          ${(sec.theorems || []).map((t) => `<p><strong>定理：</strong>${esc(t)}</p>`).join('')}
+          ${(sec.methods || []).map((m) => `<p><strong>套路：</strong>${esc(m)}</p>`).join('')}
+          <p class="tip"><strong>考点提示：</strong>${esc(sec.exam_tip)}</p>
+        </div>`
+      )
+      .join('');
+    const fmHtml = (activeChapter.knowledge_notes?.formulas || activeChapter.formulas || [])
+      .map((f) => `<li><code>${esc(f)}</code></li>`)
+      .join('');
+    const pitHtml = (activeChapter.knowledge_notes?.pitfalls || [])
+      .map((p) => `<li>${esc(p)}</li>`)
+      .join('');
+    win.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>
+      <title>${esc(course.title)} - ${esc(activeChapter.title)} 复习讲义</title>
+      <style>
+        body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:820px;margin:28px auto;padding:0 20px;color:#0f172a;line-height:1.7}
+        h1{font-size:22px;border-bottom:2px solid #0ea5e9;padding-bottom:8px}
+        h2{font-size:16px;margin-top:22px;color:#0369a1}
+        h3{font-size:14px;margin:14px 0 6px;color:#1e293b}
+        .sec{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:12px}
+        .tip{color:#b45309;background:#fffbeb;padding:6px 10px;border-radius:6px}
+        .note{background:#ecfeff;border:1px solid #67e8f9;border-radius:8px;padding:12px 16px;white-space:pre-wrap}
+        code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace}
+        @media print{.noprint{display:none}}
+      </style></head><body>
+      <div class="noprint" style="text-align:right;margin-bottom:12px">
+        <button onclick="window.print()" style="padding:8px 16px;background:#0ea5e9;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold">立即打印 / 另存为 PDF</button>
+      </div>
+      <h1>${esc(course.title)} · ${esc(activeChapter.title)}</h1>
+      <p style="color:#475569">${esc(activeChapter.knowledge_notes?.overview || activeChapter.description)}</p>
+      <h2>一、教材分节精讲</h2>${secHtml}
+      <h2>二、必背公式速查</h2><ul>${fmHtml}</ul>
+      ${pitHtml ? `<h2>三、高频失分避雷</h2><ul>${pitHtml}</ul>` : ''}
+      ${personalNote.trim() ? `<h2>四、我的个人复习笔记</h2><div class="note">${esc(personalNote.trim())}</div>` : ''}
+      </body></html>`);
+    win.document.close();
+  };
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -440,6 +518,45 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
                     </div>
                   </div>
                 )}
+
+                {/* Personal Cloud Notes & Printable PDF Study Sheet */}
+                <div className="p-4 rounded-xl bg-slate-950/90 border border-cyan-500/30 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+                      <FileEdit className="w-4 h-4" />
+                      我的专属本章笔记（自动云端同步）
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {noteSavedMsg && (
+                        <span className="text-[11px] text-emerald-300 font-medium">{noteSavedMsg}</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleSaveNote}
+                        disabled={savingNote}
+                        className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {savingNote ? '保存中...' : '保存笔记'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handlePrintStudySheet}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-amber-400" />
+                        导出 / 打印 PDF 讲义
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={personalNote}
+                    onChange={(e) => setPersonalNote(e.target.value)}
+                    placeholder="在这里记下你的老师课堂补充、易错提醒、独门推导思路，考前可一键连同教材精讲导出为 PDF 讲义..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090f1d] border border-slate-800 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 resize-y"
+                  />
+                </div>
               </div>
             </div>
           ) : (

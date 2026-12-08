@@ -6,6 +6,8 @@ import {
   HeartHandshake,
   BookOpenCheck,
   Sparkles,
+  Clock,
+  CheckCheck,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import type { CourseSlug, CourseSummary } from '../types';
@@ -31,6 +33,10 @@ interface WrongBookItem {
   plain_explanation: string;
   progress_status: string;
   updated_at: string;
+  review_stage?: number;
+  next_review_date?: string;
+  is_due_today?: boolean;
+  due_label?: string;
 }
 
 interface WrongBookViewProps {
@@ -40,14 +46,17 @@ interface WrongBookViewProps {
 
 export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEnterLevel }) => {
   const [items, setItems] = useState<WrongBookItem[]>([]);
+  const [dueCount, setDueCount] = useState(0);
+  const [onlyDue, setOnlyDue] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | CourseSlug>('all');
 
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiRequest<{ items: WrongBookItem[] }>('/api/wrong-book');
+      const res = await apiRequest<{ items: WrongBookItem[]; due_count?: number }>('/api/wrong-book');
       setItems(res.items);
+      setDueCount(res.due_count ?? res.items.filter((i) => i.is_due_today).length);
     } finally {
       setLoading(false);
     }
@@ -57,12 +66,31 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEn
     loadItems();
   }, [loadItems]);
 
-  const handleRemove = async (levelId: number) => {
-    await apiRequest(`/api/wrong-book/${levelId}`, { method: 'DELETE' });
-    setItems((prev) => prev.filter((it) => it.level_id !== levelId));
+  const handleMarkReviewed = async (levelId: number) => {
+    const res = await apiRequest<{ item: WrongBookItem }>(`/api/wrong-book/${levelId}/review`, {
+      method: 'POST',
+    });
+    setItems((prev) => {
+      const next = prev.map((it) => (it.level_id === levelId ? { ...it, ...res.item } : it));
+      setDueCount(next.filter((i) => i.is_due_today).length);
+      return next;
+    });
   };
 
-  const visible = filter === 'all' ? items : items.filter((i) => i.course_slug === filter);
+  const handleRemove = async (levelId: number) => {
+    await apiRequest(`/api/wrong-book/${levelId}`, { method: 'DELETE' });
+    setItems((prev) => {
+      const next = prev.filter((it) => it.level_id !== levelId);
+      setDueCount(next.filter((i) => i.is_due_today).length);
+      return next;
+    });
+  };
+
+  const visible = items.filter((i) => {
+    if (onlyDue && !i.is_due_today) return false;
+    if (filter !== 'all' && i.course_slug !== filter) return false;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -75,7 +103,19 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEn
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 items-center">
+          <button
+            type="button"
+            onClick={() => setOnlyDue((v) => !v)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer border ${
+              onlyDue
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-amber-500/15 text-amber-300 border-amber-500/35 hover:bg-amber-500/25'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            艾宾浩斯今日待复习 ({dueCount})
+          </button>
           {[
             { id: 'all', label: `全部 (${items.length})` },
             ...(courses.length > 0
@@ -131,6 +171,17 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEn
                     <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
                       错题次数：{item.wrong_count}
                     </span>
+                    {item.due_label && (
+                      <span
+                        className={`text-[11px] px-2 py-0.5 rounded border flex items-center gap-1 ${
+                          item.is_due_today
+                            ? 'bg-amber-500/20 text-amber-200 border-amber-400/50 font-semibold'
+                            : 'bg-slate-900 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        <Clock className="w-3 h-3" /> {item.due_label}
+                      </span>
+                    )}
                     {item.progress_status === 'completed' && (
                       <span className="text-[11px] text-emerald-400 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> 后来已通关
@@ -140,13 +191,20 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ courses = [], onEn
                   <h3 className="text-base font-bold text-white">{item.level_title}</h3>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => onEnterLevel(item.level_id)}
                     className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> 重新挑战
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMarkReviewed(item.level_id)}
+                    className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs text-amber-200 font-medium flex items-center gap-1 cursor-pointer"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" /> 完成本轮复习
                   </button>
                   <button
                     type="button"

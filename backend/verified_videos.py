@@ -60,4 +60,30 @@ VERIFIED_CHAPTER_VIDEOS: dict[tuple[str, int], tuple[str, str, str, str]] = {
     ("higher-algebra", 8): ("8.2 λ-矩阵初等变换与Smith标准形（全5P含若尔当标准形）", "https://www.bilibili.com/video/BV1FLEyzdE6W?p=1", "CaraDelta", "19:00"),
     ("higher-algebra", 9): ("126.具有度量的线性空间（一）欧氏空间（丘维声·北大高代）", "https://www.bilibili.com/video/BV1jJ411Y716?p=26", "丘维声（北京大学）", "23:00"),
     ("higher-algebra", 10): ("高代10-04 双线性函数（北大高等代数课程讲解·12P）", "https://www.bilibili.com/video/BV12Y41157bX?p=4", "feierlich", "12:00"),
+
+    # 概率论与数理统计（浙大第五版，8章）
+    ("probability-stats", 1): ("1.2 频率与概率（宋浩《概率论与数理统计》2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=3", "宋浩老师官方", "35:00"),
+    ("probability-stats", 2): ("2.1 随机变量及其分布（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=8", "宋浩老师官方", "16:00"),
+    ("probability-stats", 3): ("3.1 X与Y的联合分布函数（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=18", "宋浩老师官方", "26:00"),
+    ("probability-stats", 4): ("4.2 方差的性质与常见分布数字特征（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=38", "宋浩老师官方", "21:00"),
+    ("probability-stats", 5): ("5.2 大数定律与中心极限定理（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=45", "宋浩老师官方", "34:00"),
+    ("probability-stats", 6): ("6.2 统计量与三大抽样分布（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=48", "宋浩老师官方", "57:00"),
+    ("probability-stats", 7): ("7.1 极大似然估计与参数估计（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=52", "宋浩老师官方", "31:00"),
+    ("probability-stats", 8): ("8.1 假设检验的基本思想（宋浩2.0）", "https://www.bilibili.com/video/BV1JXppejE8q?p=58", "宋浩老师官方", "25:00"),
+
+    # 常微分方程（王高雄第四版，6章）
+    ("ode", 1): ("第一章 1.2 常微分方程基本概念与建模", "https://www.bilibili.com/video/BV1SL411R7JE", "小田签手", "24:00"),
+    ("ode", 2): ("第二章 初等积分法：恰当方程与变量分离（9P）", "https://www.bilibili.com/video/BV1Ti4y1L7qv?p=1", "周羚君", "20:00"),
+    ("ode", 3): ("3.1 解的存在唯一性定理与解的延拓（王高雄教材）", "https://www.bilibili.com/video/BV1L54y137nF?p=16", "gezeqi", "36:00"),
+    ("ode", 4): ("4.1 高阶微分方程一般理论与常系数解法", "https://www.bilibili.com/video/BV1L54y137nF?p=17", "gezeqi", "27:00"),
+    ("ode", 5): ("5.2 线性微分方程组理论与基解矩阵", "https://www.bilibili.com/video/BV1L54y137nF?p=21", "gezeqi", "36:00"),
+    ("ode", 6): ("6.2 李雅普诺夫 V 函数方法与稳定性", "https://www.bilibili.com/video/BV1L54y137nF?p=25", "gezeqi", "34:00"),
+
+    # 复变函数论（钟玉泉第五版，6章）
+    ("complex-analysis", 1): ("第一章第1节 复数与复平面（复变函数精讲）", "https://www.bilibili.com/video/BV1eK411f7Dk?p=1", "大表哥考研数学公益课", "12:00"),
+    ("complex-analysis", 2): ("第二章第1节 解析函数与柯西-黎曼条件", "https://www.bilibili.com/video/BV1eK411f7Dk?p=12", "大表哥考研数学公益课", "54:00"),
+    ("complex-analysis", 3): ("第三章 复变函数的积分与柯西积分公式精讲", "https://www.bilibili.com/video/BV1eK411f7Dk?p=52", "大表哥考研数学公益课", "40:00"),
+    ("complex-analysis", 4): ("第四章第2节 幂级数与泰勒展开", "https://www.bilibili.com/video/BV1eK411f7Dk?p=28", "大表哥考研数学公益课", "33:00"),
+    ("complex-analysis", 5): ("第五章第2节 解析函数的洛朗展式与孤立奇点", "https://www.bilibili.com/video/BV1eK411f7Dk?p=35", "大表哥考研数学公益课", "28:00"),
+    ("complex-analysis", 6): ("第六章第1节 留数定理及其计算", "https://www.bilibili.com/video/BV1eK411f7Dk?p=38", "大表哥考研数学公益课", "20:00"),
 }

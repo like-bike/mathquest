@@ -8,6 +8,8 @@ import {
   Shield,
   Search,
   BookOpen,
+  TrendingUp,
+  AlertTriangle,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import type { AdminStatsData } from '../types';
@@ -49,7 +51,8 @@ export const AdminView: React.FC = () => {
 
   if (!data) return null;
 
-  const { summary, courses, users } = data;
+  const { summary, courses, users, daily_trend = [], hardest_levels = [] } = data;
+  const maxTrend = Math.max(1, ...daily_trend.map((d) => Math.max(d.new_users, d.active_learners, d.solved_count)));
   const filteredUsers = users.filter((u) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -131,7 +134,7 @@ export const AdminView: React.FC = () => {
           <BookOpen className="w-4 h-4 text-cyan-400" />
           各学科使用热度统计
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4">
           {courses.map((c) => (
             <div
               key={c.slug}
@@ -154,6 +157,81 @@ export const AdminView: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* 14-Day Daily Trend & Top 10 Hardest Questions */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-7 rounded-2xl bg-[#0d1322]/90 border border-slate-800 p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              近 14 天每日新增 / 活跃 / 通关趋势
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-slate-400">
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block" />新增</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />活跃</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-violet-400 inline-block" />通关题数</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-14 gap-1.5 items-end h-40 pt-2">
+            {daily_trend.map((d) => (
+              <div
+                key={d.date}
+                title={`${d.date}：新增 ${d.new_users} 人 · 活跃 ${d.active_learners} 人 · 通关 ${d.solved_count} 题`}
+                className="flex flex-col items-center gap-1 h-full justify-end"
+              >
+                <div className="flex items-end gap-0.5 h-28 w-full justify-center">
+                  <div
+                    className="w-1.5 rounded-t bg-cyan-400/90"
+                    style={{ height: `${Math.max(4, Math.round((d.new_users / maxTrend) * 100))}%` }}
+                  />
+                  <div
+                    className="w-1.5 rounded-t bg-emerald-400/90"
+                    style={{ height: `${Math.max(4, Math.round((d.active_learners / maxTrend) * 100))}%` }}
+                  />
+                  <div
+                    className="w-1.5 rounded-t bg-violet-400/90"
+                    style={{ height: `${Math.max(4, Math.round((d.solved_count / maxTrend) * 100))}%` }}
+                  />
+                </div>
+                <span className="text-[9px] font-mono text-slate-500">{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-2xl bg-[#0d1322]/90 border border-slate-800 p-5 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">
+            <AlertTriangle className="w-4 h-4 text-rose-400" />
+            全站最易错题目 TOP 10
+          </div>
+          {hardest_levels.length === 0 ? (
+            <div className="text-xs text-slate-500 py-8 text-center">暂无错题统计数据</div>
+          ) : (
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {hardest_levels.map((lv, idx) => (
+                <div
+                  key={lv.level_id}
+                  className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="text-slate-100 font-medium truncate">
+                      <span className="font-mono text-rose-400 mr-1.5">#{idx + 1}</span>
+                      {lv.level_title}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {lv.course_short_title} · {lv.chapter_title}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 font-mono">
+                    <div className="text-rose-300 font-bold">{lv.total_wrongs} 次错</div>
+                    <div className="text-[10px] text-slate-500">{lv.wrong_users} 人卡壳</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

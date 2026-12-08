@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Sigma,
@@ -18,6 +18,10 @@ import {
   Timer,
   Bot,
   Grid3x3,
+  BarChart3,
+  TrendingUp,
+  Infinity as InfinityIcon,
+  Search,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -25,14 +29,32 @@ import { AuthView } from './components/AuthView';
 import { DashboardView } from './components/DashboardView';
 import { CourseChaptersView } from './components/CourseChaptersView';
 import { MathArena } from './components/MathArena';
-import { VideoLibraryView } from './components/VideoLibraryView';
-import { ModelsView } from './components/ModelsView';
-import { ProfileView } from './components/ProfileView';
-import { AdminView } from './components/AdminView';
-import { WrongBookView } from './components/WrongBookView';
-import { MockExamView } from './components/MockExamView';
 import { AiTutorPanel } from './components/AiTutorPanel';
-import { QuestsView } from './components/QuestsView';
+
+const VideoLibraryView = lazy(() =>
+  import('./components/VideoLibraryView').then((m) => ({ default: m.VideoLibraryView }))
+);
+const ModelsView = lazy(() =>
+  import('./components/ModelsView').then((m) => ({ default: m.ModelsView }))
+);
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
+);
+const AdminView = lazy(() =>
+  import('./components/AdminView').then((m) => ({ default: m.AdminView }))
+);
+const WrongBookView = lazy(() =>
+  import('./components/WrongBookView').then((m) => ({ default: m.WrongBookView }))
+);
+const MockExamView = lazy(() =>
+  import('./components/MockExamView').then((m) => ({ default: m.MockExamView }))
+);
+const QuestsView = lazy(() =>
+  import('./components/QuestsView').then((m) => ({ default: m.QuestsView }))
+);
+const GlobalSearchModal = lazy(() =>
+  import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
+);
 
 type Tab = 'dashboard' | 'course' | 'arena' | 'ai' | 'quests' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
 
@@ -49,7 +71,19 @@ export function App() {
   const [activeChapterId, setActiveChapterId] = useState<number | null>(null);
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -174,36 +208,48 @@ export function App() {
     dashboard?.courses.find((c) => c.slug === activeCourseSlug) || dashboard?.courses[0] || null;
   const courseChapters = chapters.filter((ch) => ch.course_slug === activeCourseSlug);
 
-  const courseNavs: { slug: CourseSlug; label: string; sub: string; icon: React.ReactNode; activeCls: string }[] = [
-    {
-      slug: 'math-analysis',
-      label: '数学分析（第六版）',
-      sub: '23 章 · 上下册',
+  const COURSE_NAV_STYLE: Record<string, { icon: React.ReactNode; activeCls: string }> = {
+    cyan: {
       icon: <Sigma className="w-4 h-4 text-cyan-400" />,
       activeCls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/45',
     },
-    {
-      slug: 'analytic-geometry',
-      label: '解析几何（第五版）',
-      sub: '6 章 · 吕林根',
+    violet: {
       icon: <Compass className="w-4 h-4 text-violet-400" />,
       activeCls: 'bg-violet-500/15 text-violet-300 border-violet-500/45',
     },
-    {
-      slug: 'advanced-math',
-      label: '高等数学（同济八版）',
-      sub: '12 章 · 上下册',
+    emerald: {
       icon: <Calculator className="w-4 h-4 text-emerald-400" />,
       activeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45',
     },
-    {
-      slug: 'higher-algebra',
-      label: '高等代数（北大六版）',
-      sub: '10 章 · 北京大学',
+    amber: {
       icon: <Grid3x3 className="w-4 h-4 text-amber-400" />,
       activeCls: 'bg-amber-500/15 text-amber-300 border-amber-500/45',
     },
-  ];
+    rose: {
+      icon: <BarChart3 className="w-4 h-4 text-rose-400" />,
+      activeCls: 'bg-rose-500/15 text-rose-300 border-rose-500/45',
+    },
+    indigo: {
+      icon: <TrendingUp className="w-4 h-4 text-indigo-400" />,
+      activeCls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/45',
+    },
+    teal: {
+      icon: <InfinityIcon className="w-4 h-4 text-teal-400" />,
+      activeCls: 'bg-teal-500/15 text-teal-300 border-teal-500/45',
+    },
+  };
+
+  const courseNavs: { slug: CourseSlug; label: string; sub: string; icon: React.ReactNode; activeCls: string }[] =
+    (dashboard?.courses || []).map((c) => {
+      const st = COURSE_NAV_STYLE[c.accent_color] || COURSE_NAV_STYLE.cyan;
+      return {
+        slug: c.slug,
+        label: c.title,
+        sub: `${c.total_chapters} 章 · ${c.total_levels} 题`,
+        icon: st.icon,
+        activeCls: st.activeCls,
+      };
+    });
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
@@ -261,7 +307,24 @@ export function App() {
           {/* Navigation Menu (Always visible on desktop; collapsible on mobile so content is always at the top!) */}
           <div className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block space-y-4 pt-1 md:pt-0`}>
             {/* Primary Nav */}
-            <div className="space-y-1">
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Search className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>搜索知识点 / 题库...</span>
+                </span>
+                <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
+                  Ctrl+K
+                </kbd>
+              </button>
+
               <button
                 onClick={() => handleSwitchTab('dashboard')}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer border ${
@@ -271,7 +334,7 @@ export function App() {
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4" />
-                <span>总控制区（全 {dashboard?.courses.length ?? 4} 科总览）</span>
+                <span>总控制区（全 {dashboard?.courses.length ?? 7} 科总览）</span>
               </button>
             </div>
 
@@ -531,49 +594,67 @@ export function App() {
             </div>
           )}
 
-          {tab === 'quests' && (
-            <QuestsView
-              onModelUpdated={handleModelUpdated}
-              onGoAi={() => handleSwitchTab('ai')}
-              onGoModels={() => handleSwitchTab('models')}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-xs text-cyan-400 animate-pulse">
+                正在按需加载功能模块...
+              </div>
+            }
+          >
+            {tab === 'quests' && (
+              <QuestsView
+                onModelUpdated={handleModelUpdated}
+                onGoAi={() => handleSwitchTab('ai')}
+                onGoModels={() => handleSwitchTab('models')}
+              />
+            )}
 
-          {tab === 'wrongbook' && (
-            <WrongBookView courses={dashboard?.courses || []} onEnterLevel={handleEnterLevel} />
-          )}
+            {tab === 'wrongbook' && (
+              <WrongBookView courses={dashboard?.courses || []} onEnterLevel={handleEnterLevel} />
+            )}
 
-          {tab === 'mockexam' && (
-            <MockExamView courses={dashboard?.courses || []} onProgressChanged={loadWorkspaceData} />
-          )}
+            {tab === 'mockexam' && (
+              <MockExamView courses={dashboard?.courses || []} onProgressChanged={loadWorkspaceData} />
+            )}
 
-          {tab === 'videos' && dashboard && (
-            <VideoLibraryView
-              courses={dashboard.courses}
-              chapters={chapters}
-              onGoCourseChapter={(slug, chId) => handleGoCourse(slug, chId)}
-            />
-          )}
+            {tab === 'videos' && dashboard && (
+              <VideoLibraryView
+                courses={dashboard.courses}
+                chapters={chapters}
+                onGoCourseChapter={(slug, chId) => handleGoCourse(slug, chId)}
+              />
+            )}
 
-          {tab === 'models' && (
-            <ModelsView models={models} onRefresh={loadWorkspaceData} />
-          )}
+            {tab === 'models' && (
+              <ModelsView models={models} onRefresh={loadWorkspaceData} />
+            )}
 
-          {tab === 'profile' && (
-            <ProfileView
-              user={user}
-              dashboard={dashboard}
-              onUserUpdated={(u) => {
-                setUser(u);
-                loadWorkspaceData();
-              }}
-              onLogout={handleLogout}
-            />
-          )}
+            {tab === 'profile' && (
+              <ProfileView
+                user={user}
+                dashboard={dashboard}
+                onUserUpdated={(u) => {
+                  setUser(u);
+                  loadWorkspaceData();
+                }}
+                onLogout={handleLogout}
+              />
+            )}
 
-          {tab === 'admin' && user.is_admin && <AdminView />}
+            {tab === 'admin' && user.is_admin && <AdminView />}
+          </Suspense>
         </div>
       </main>
+
+      <Suspense fallback={null}>
+        <GlobalSearchModal
+          open={searchOpen}
+          chapters={chapters}
+          onClose={() => setSearchOpen(false)}
+          onSelectChapter={(slug, chId) => handleGoCourse(slug, chId)}
+          onSelectLevel={(lvId) => handleEnterLevel(lvId)}
+        />
+      </Suspense>
     </div>
   );
 }

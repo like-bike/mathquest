@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { CourseSlug, DashboardData, UserModel } from '../types';
 import { AiTutorPanel } from './AiTutorPanel';
+import { ActivityHeatmap } from './ActivityHeatmap';
 
 interface DashboardViewProps {
   data: DashboardData;
@@ -53,6 +54,27 @@ const ACCENT_STYLES = {
     badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     bar: 'from-amber-400 to-orange-500',
     text: 'text-amber-300',
+  },
+  rose: {
+    border: 'border-rose-500/35 hover:border-rose-400/60',
+    bg: 'from-rose-500/12 to-pink-500/5',
+    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    bar: 'from-rose-400 to-pink-500',
+    text: 'text-rose-300',
+  },
+  indigo: {
+    border: 'border-indigo-500/35 hover:border-indigo-400/60',
+    bg: 'from-indigo-500/12 to-blue-500/5',
+    badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+    bar: 'from-indigo-400 to-blue-500',
+    text: 'text-indigo-300',
+  },
+  teal: {
+    border: 'border-teal-500/35 hover:border-teal-400/60',
+    bg: 'from-teal-500/12 to-cyan-500/5',
+    badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
+    bar: 'from-teal-400 to-cyan-500',
+    text: 'text-teal-300',
   },
 };
 
@@ -257,6 +279,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 90-Day Study Activity Heatmap */}
+      <ActivityHeatmap />
 
       {/* Main Split: Left (All-Subject Chapter Matrix + Model Quota) | Right (AI Math Tutor) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

@@ -69,13 +69,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
             <div className="space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">
-                四大大学数学核心课程，
+                七大大学数学核心课程，
                 <span className="bg-gradient-to-r from-cyan-300 via-violet-300 to-emerald-300 bg-clip-text text-transparent">
                   分板块全书通关
                 </span>
               </h2>
               <p className="text-sm text-slate-400 leading-relaxed">
-                全书 51 章完整覆盖，配套精选短时精品教学视频（逐集实测直达原站）、自动判题通关关卡与专属 AI 数学导师。
+                全书 71 章 · 355 题完整覆盖，配套逐集实测核验的 B 站短时精品教学视频、手写草稿纸、艾宾浩斯错题本与专属 AI 数学导师。
               </p>
             </div>
 
@@ -117,11 +117,26 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <div className="flex items-center gap-2.5">
                   <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold text-white">高等代数（北京大学第六版 · 全书）</div>
-                    <div className="text-[11px] text-slate-400">北京大学数学系前代数小组编 · 10 章全覆盖</div>
+                    <div className="text-xs font-semibold text-white">高等代数（北京大学第六版 · 10 章）</div>
+                    <div className="text-[11px] text-slate-400">多项式 / 行列式 / 矩阵 / 二次型 / 线性空间 / 欧氏与辛空间</div>
                   </div>
                 </div>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">10 章</span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-center">
+                  <div className="text-xs font-semibold text-rose-200">概率论统计</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">浙大五版 · 8章</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-center">
+                  <div className="text-xs font-semibold text-indigo-200">常微分方程</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">王高雄 · 6章</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/25 text-center">
+                  <div className="text-xs font-semibold text-teal-200">复变函数论</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">钟玉泉 · 6章</div>
+                </div>
               </div>
             </div>
           </div>

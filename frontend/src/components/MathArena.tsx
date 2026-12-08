@@ -18,11 +18,13 @@ import {
   BookOpenCheck,
   ListChecks,
   BookmarkCheck,
+  Pencil,
 } from 'lucide-react';
 import { apiRequest, getToken } from '../api';
 import type { LevelDetail, SubmitMathResult, UserModel } from '../types';
 import { AiTutorPanel } from './AiTutorPanel';
 import { MathText } from './MathText';
+import { ScratchpadCanvas } from './ScratchpadCanvas';
 
 interface MathArenaProps {
   levelId: number;
@@ -60,6 +62,7 @@ export const MathArena: React.FC<MathArenaProps> = ({
   const [result, setResult] = useState<SubmitMathResult | null>(null);
   const [showHints, setShowHints] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
+  const [showScratchpad, setShowScratchpad] = useState(false);
 
   // Image OCR states
   const [recognizing, setRecognizing] = useState(false);
@@ -264,16 +267,37 @@ export const MathArena: React.FC<MathArenaProps> = ({
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={recognizing}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                >
-                  <ImageUp className="w-3.5 h-3.5" />
-                  {recognizing ? '正在识别图片...' : '上传答题图片'}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowScratchpad((v) => !v)}
+                    className={`px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                      showScratchpad
+                        ? 'bg-violet-500/20 border-violet-400 text-violet-200'
+                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+                    }`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    {showScratchpad ? '收起草稿纸' : '手写草稿纸'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={recognizing}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <ImageUp className="w-3.5 h-3.5" />
+                    {recognizing ? '正在识别图片...' : '上传答题图片'}
+                  </button>
+                </div>
               </div>
+
+              {showScratchpad && (
+                <ScratchpadCanvas
+                  onSendToAi={handleImageFile}
+                  sendingToAi={recognizing}
+                />
+              )}
 
               {ocrError && (
                 <div className="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">

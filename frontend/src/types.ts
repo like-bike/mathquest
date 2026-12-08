@@ -1,4 +1,11 @@
-export type CourseSlug = 'math-analysis' | 'analytic-geometry' | 'advanced-math' | 'higher-algebra';
+export type CourseSlug =
+  | 'math-analysis'
+  | 'analytic-geometry'
+  | 'advanced-math'
+  | 'higher-algebra'
+  | 'probability-stats'
+  | 'ode'
+  | 'complex-analysis';
 
 export interface User {
   id: number;
@@ -59,7 +66,7 @@ export interface CourseSummary {
   edition: string;
   publisher: string;
   description: string;
-  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'teal';
   badge_text: string;
   video_series_title: string;
   video_series_url: string;
@@ -122,7 +129,7 @@ export interface Chapter {
   course_slug: CourseSlug;
   course_title: string;
   course_short_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'teal';
   order_index: number;
   volume: string;
   title: string;
@@ -150,7 +157,7 @@ export interface LevelDetail {
   chapter_title: string;
   course_slug: CourseSlug;
   course_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'teal';
   order_index: number;
   title: string;
   question_type: 'choice' | 'numeric' | 'expression';
@@ -173,7 +180,7 @@ export interface ChapterProgressItem {
   course_id: number;
   course_slug: CourseSlug;
   course_short_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'teal';
   order_index: number;
   volume: string;
   title: string;
@@ -266,5 +273,21 @@ export interface AdminStatsData {
     total_attempts: number;
     ai_questions: number;
     active_sessions: number;
+  }[];
+  daily_trend?: {
+    date: string;
+    label: string;
+    new_users: number;
+    active_learners: number;
+    solved_count: number;
+  }[];
+  hardest_levels?: {
+    level_id: number;
+    level_title: string;
+    difficulty: string;
+    chapter_title: string;
+    course_short_title: string;
+    wrong_users: number;
+    total_wrongs: number;
   }[];
 }

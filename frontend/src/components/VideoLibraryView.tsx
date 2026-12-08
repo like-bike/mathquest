@@ -125,6 +125,57 @@ const FEATURED_SERIES = [
       },
     ],
   },
+  {
+    course: '概率论与数理统计（浙大第五版 · 8章）',
+    items: [
+      {
+        title: '宋浩《概率论与数理统计》2.0 全程精讲（63P 覆盖全书 8 章）',
+        lecturer: '宋浩老师官方',
+        duration: '16~35 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1JXppejE8q?p=3',
+      },
+      {
+        title: '宋浩 2.0 · 极大似然估计与假设检验核心精讲（P52 / P58）',
+        lecturer: '宋浩老师官方',
+        duration: '25~31 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1JXppejE8q?p=52',
+      },
+    ],
+  },
+  {
+    course: '常微分方程（王高雄第四版 · 6章）',
+    items: [
+      {
+        title: '《常微分方程》第二章初等积分法：恰当方程与变量分离（9P）',
+        lecturer: '周羚君',
+        duration: '13~20 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1Ti4y1L7qv?p=1',
+      },
+      {
+        title: '王高雄《常微分方程》全书精讲（P16存在唯一性 / P17高阶 / P21方程组 / P25稳定性）',
+        lecturer: 'gezeqi',
+        duration: '27~36 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1L54y137nF?p=16',
+      },
+    ],
+  },
+  {
+    course: '复变函数论（钟玉泉第五版 · 6章）',
+    items: [
+      {
+        title: '《复变函数论》67P 同步基础与期末考研精讲（全 6 章完整覆盖）',
+        lecturer: '大表哥考研数学公益课',
+        duration: '12~40 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1eK411f7Dk?p=1',
+      },
+      {
+        title: '《复变函数论》留数定理与孤立奇点专题（P35 / P38）',
+        lecturer: '大表哥考研数学公益课',
+        duration: '20~28 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1eK411f7Dk?p=38',
+      },
+    ],
+  },
 ];
 
 const OPEN_COURSES = [
