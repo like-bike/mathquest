@@ -1119,7 +1119,7 @@ async def ai_chat(req: ChatReq, user=Depends(get_current_user)):
             if int(model_dict["used_requests"] or 0) >= int(model_dict["quota_limit_messages"] or 0):
                 raise HTTPException(
                     status_code=402,
-                    detail="当前免费/账号提问次数已用完！你可以每通关 5 关自动获赠 +5 次免费额度，或在「模型与额度」中接入 DeepSeek / OpenAI / 网页账号继续使用。",
+                    detail="当前免费提问次数已用完！你可以前往「学习任务领额度」通过学习时长或做题免费领取更多次数，也可以在「模型与免费额度」中接入自有 API 或网页账号继续使用。",
                 )
         else:
             if int(model_dict["used_tokens"] or 0) >= int(model_dict["quota_limit_tokens"] or 0):
@@ -1406,6 +1406,291 @@ def get_leaderboard(user=Depends(get_current_user)):
                 }
             )
         return {"leaderboard": items}
+
+
+# ---------- Study Quests & Free AI Quota Rewards ----------
+
+QUEST_DEFINITIONS = [
+    # Daily repeatable quests
+    {
+        "key": "daily_checkin",
+        "category": "daily",
+        "title": "每日学习报到",
+        "description": "今日在站内专注学习满 1 分钟即可领取每日见面礼",
+        "metric": "today_minutes",
+        "target": 1,
+        "unit": "分钟",
+        "reward_questions": 3,
+    },
+    {
+        "key": "daily_study_10",
+        "category": "daily",
+        "title": "专注学习 10 分钟",
+        "description": "今日累计在线学习（看讲义、看视频、刷题均计时）满 10 分钟",
+        "metric": "today_minutes",
+        "target": 10,
+        "unit": "分钟",
+        "reward_questions": 5,
+    },
+    {
+        "key": "daily_study_30",
+        "category": "daily",
+        "title": "深度自习 30 分钟",
+        "description": "今日累计在线专注学习满 30 分钟，奖励丰厚免费提问次数",
+        "metric": "today_minutes",
+        "target": 30,
+        "unit": "分钟",
+        "reward_questions": 10,
+    },
+    {
+        "key": "daily_solve_3",
+        "category": "daily",
+        "title": "今日通关 3 道题",
+        "description": "今日新通关任意 3 道课后习题（三门学科均可计入）",
+        "metric": "today_completed",
+        "target": 3,
+        "unit": "题",
+        "reward_questions": 6,
+    },
+    {
+        "key": "daily_solve_8",
+        "category": "daily",
+        "title": "今日通关 8 道题",
+        "description": "今日新通关 8 道课后习题，解锁高阶每日刷题奖励",
+        "metric": "today_completed",
+        "target": 8,
+        "unit": "题",
+        "reward_questions": 12,
+    },
+    # Lifetime milestone quests
+    {
+        "key": "mile_levels_10",
+        "category": "milestone",
+        "title": "初露锋芒 · 累计通关 10 题",
+        "description": "累计通关 10 道大学数学题，奖励 10 次免费 AI 提问",
+        "metric": "total_completed",
+        "target": 10,
+        "unit": "题",
+        "reward_questions": 10,
+    },
+    {
+        "key": "mile_levels_30",
+        "category": "milestone",
+        "title": "数理进阶 · 累计通关 30 题",
+        "description": "累计通关 30 道课后题，稳步夯实三科基础",
+        "metric": "total_completed",
+        "target": 30,
+        "unit": "题",
+        "reward_questions": 20,
+    },
+    {
+        "key": "mile_levels_80",
+        "category": "milestone",
+        "title": "学霸冲刺 · 累计通关 80 题",
+        "description": "累计通关 80 道题，奖励 35 次免费云端 AI 提问额度",
+        "metric": "total_completed",
+        "target": 80,
+        "unit": "题",
+        "reward_questions": 35,
+    },
+    {
+        "key": "mile_study_120",
+        "category": "milestone",
+        "title": "持之以恒 · 累计学习 120 分钟",
+        "description": "在 MathQuest 累计专注学习满 2 小时",
+        "metric": "total_minutes",
+        "target": 120,
+        "unit": "分钟",
+        "reward_questions": 15,
+    },
+    {
+        "key": "mile_three_courses",
+        "category": "milestone",
+        "title": "三科全开 · 全面发展",
+        "description": "数学分析、解析几何、高等数学各至少通关 1 道题",
+        "metric": "courses_touched",
+        "target": 3,
+        "unit": "科",
+        "reward_questions": 15,
+    },
+]
+
+
+def _compute_quest_metrics(conn, user_id: int) -> dict[str, int]:
+    today = date.today().isoformat()
+    row_today = conn.execute(
+        "SELECT minutes FROM user_study_time WHERE user_id = ? AND study_date = ?",
+        (user_id, today),
+    ).fetchone()
+    today_minutes = int(row_today["minutes"]) if row_today else 0
+
+    total_minutes = int(
+        conn.execute(
+            "SELECT COALESCE(SUM(minutes), 0) AS s FROM user_study_time WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()["s"]
+        or 0
+    )
+    today_completed = int(
+        conn.execute(
+            """
+            SELECT COUNT(*) AS cnt FROM user_progress
+            WHERE user_id = ? AND status = 'completed' AND date(completed_at) = date('now')
+            """,
+            (user_id,),
+        ).fetchone()["cnt"]
+        or 0
+    )
+    total_completed = int(
+        conn.execute(
+            "SELECT COUNT(*) AS cnt FROM user_progress WHERE user_id = ? AND status = 'completed'",
+            (user_id,),
+        ).fetchone()["cnt"]
+        or 0
+    )
+    courses_touched = int(
+        conn.execute(
+            """
+            SELECT COUNT(DISTINCT ch.course_id) AS cnt
+            FROM user_progress p
+            JOIN levels l ON l.id = p.level_id
+            JOIN chapters ch ON ch.id = l.chapter_id
+            WHERE p.user_id = ? AND p.status = 'completed'
+            """,
+            (user_id,),
+        ).fetchone()["cnt"]
+        or 0
+    )
+    return {
+        "today_minutes": today_minutes,
+        "total_minutes": total_minutes,
+        "today_completed": today_completed,
+        "total_completed": total_completed,
+        "courses_touched": courses_touched,
+    }
+
+
+@app.post("/api/quests/heartbeat")
+def quest_study_heartbeat(user=Depends(get_current_user)):
+    """Record +1 active learning minute for today (called every 60s while tab is visible)."""
+    today = date.today().isoformat()
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT minutes FROM user_study_time WHERE user_id = ? AND study_date = ?",
+            (user["id"], today),
+        ).fetchone()
+        if row:
+            # Cap at 720 minutes (12h) per day to prevent abuse
+            new_min = min(720, int(row["minutes"]) + 1)
+            conn.execute(
+                "UPDATE user_study_time SET minutes = ? WHERE user_id = ? AND study_date = ?",
+                (new_min, user["id"], today),
+            )
+        else:
+            new_min = 1
+            conn.execute(
+                "INSERT INTO user_study_time (user_id, study_date, minutes) VALUES (?, ?, 1)",
+                (user["id"], today),
+            )
+        return {"ok": True, "today_minutes": new_min}
+
+
+@app.get("/api/quests")
+def list_quests(user=Depends(get_current_user)):
+    today = date.today().isoformat()
+    with db_session() as conn:
+        metrics = _compute_quest_metrics(conn, user["id"])
+        claimed_rows = conn.execute(
+            "SELECT quest_key, claim_period FROM quest_claims WHERE user_id = ?",
+            (user["id"],),
+        ).fetchall()
+        claimed_set = {(r["quest_key"], r["claim_period"]) for r in claimed_rows}
+
+        free_row = conn.execute(
+            "SELECT * FROM user_models WHERE user_id = ? AND is_builtin = 1 LIMIT 1",
+            (user["id"],),
+        ).fetchone()
+        free_model = _serialize_model(free_row) if free_row else None
+
+        quests = []
+        claimable_count = 0
+        for q in QUEST_DEFINITIONS:
+            period = today if q["category"] == "daily" else "lifetime"
+            progress = metrics.get(q["metric"], 0)
+            claimed = (q["key"], period) in claimed_set
+            can_claim = (not claimed) and (progress >= q["target"])
+            if can_claim:
+                claimable_count += 1
+            quests.append(
+                {
+                    "key": q["key"],
+                    "category": q["category"],
+                    "title": q["title"],
+                    "description": q["description"],
+                    "progress": min(progress, q["target"]),
+                    "raw_progress": progress,
+                    "target": q["target"],
+                    "unit": q["unit"],
+                    "reward_questions": q["reward_questions"],
+                    "claimed": claimed,
+                    "can_claim": can_claim,
+                }
+            )
+
+        return {
+            "metrics": metrics,
+            "claimable_count": claimable_count,
+            "free_remaining": free_model["remaining_messages"] if free_model else 0,
+            "free_limit": free_model["quota_limit_messages"] if free_model else FREE_STARTER_QUESTIONS,
+            "quests": quests,
+        }
+
+
+@app.post("/api/quests/{quest_key}/claim")
+def claim_quest(quest_key: str, user=Depends(get_current_user)):
+    q_def = next((q for q in QUEST_DEFINITIONS if q["key"] == quest_key), None)
+    if not q_def:
+        raise HTTPException(status_code=404, detail="任务不存在")
+
+    today = date.today().isoformat()
+    period = today if q_def["category"] == "daily" else "lifetime"
+
+    with db_session() as conn:
+        already = conn.execute(
+            "SELECT 1 FROM quest_claims WHERE user_id = ? AND quest_key = ? AND claim_period = ?",
+            (user["id"], quest_key, period),
+        ).fetchone()
+        if already:
+            raise HTTPException(status_code=400, detail="该任务奖励已领取过啦！")
+
+        metrics = _compute_quest_metrics(conn, user["id"])
+        if metrics.get(q_def["metric"], 0) < q_def["target"]:
+            raise HTTPException(status_code=400, detail="尚未达到任务目标，再学习一会儿就能领取！")
+
+        reward = q_def["reward_questions"]
+        conn.execute(
+            """
+            INSERT INTO quest_claims (user_id, quest_key, claim_period, reward_questions)
+            VALUES (?, ?, ?, ?)
+            """,
+            (user["id"], quest_key, period, reward),
+        )
+        # Only increase built-in free starter model quota; user's own API/account models stay untouched!
+        ensure_default_models(conn, user["id"])
+        conn.execute(
+            "UPDATE user_models SET quota_limit_messages = quota_limit_messages + ? WHERE user_id = ? AND is_builtin = 1",
+            (reward, user["id"]),
+        )
+        free_row = conn.execute(
+            "SELECT * FROM user_models WHERE user_id = ? AND is_builtin = 1 LIMIT 1",
+            (user["id"],),
+        ).fetchone()
+        return {
+            "ok": True,
+            "reward_questions": reward,
+            "message": f"领取成功！已为你的免费 AI 提问额度增加 +{reward} 次（不影响你自行接入的其他大模型）。",
+            "model": _serialize_model(free_row),
+        }
 
 
 # ---------- Owner-Only Admin Analytics ----------

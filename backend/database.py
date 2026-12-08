@@ -312,6 +312,24 @@ def init_db():
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY (level_id) REFERENCES levels(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS user_study_time (
+                user_id INTEGER NOT NULL,
+                study_date TEXT NOT NULL,
+                minutes INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_id, study_date),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS quest_claims (
+                user_id INTEGER NOT NULL,
+                quest_key TEXT NOT NULL,
+                claim_period TEXT NOT NULL,
+                reward_questions INTEGER NOT NULL DEFAULT 0,
+                claimed_at TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (user_id, quest_key, claim_period),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
             """
         )
 

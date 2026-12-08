@@ -31,8 +31,9 @@ import { AdminView } from './components/AdminView';
 import { WrongBookView } from './components/WrongBookView';
 import { MockExamView } from './components/MockExamView';
 import { AiTutorPanel } from './components/AiTutorPanel';
+import { QuestsView } from './components/QuestsView';
 
-type Tab = 'dashboard' | 'course' | 'arena' | 'ai' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
+type Tab = 'dashboard' | 'course' | 'arena' | 'ai' | 'quests' | 'wrongbook' | 'mockexam' | 'videos' | 'models' | 'profile' | 'admin';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -82,6 +83,22 @@ export function App() {
       })
       .finally(() => setAuthChecked(true));
   }, [loadWorkspaceData]);
+
+  // Active study time heartbeat: +1 minute every 60 seconds while logged in & tab visible
+  useEffect(() => {
+    if (!user) return;
+    const ping = () => {
+      if (document.visibilityState === 'visible') {
+        apiRequest('/api/quests/heartbeat', { method: 'POST' }).catch(() => {});
+      }
+    };
+    const initial = window.setTimeout(ping, 15000);
+    const interval = window.setInterval(ping, 60000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+    };
+  }, [user]);
 
   const handleAuthSuccess = (loggedUser: User, gift?: string) => {
     setUser(loggedUser);
@@ -295,6 +312,16 @@ export function App() {
                 <Bot className="w-4 h-4 text-cyan-400" /> AI 数学答疑提问
               </button>
               <button
+                onClick={() => handleSwitchTab('quests')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                  tab === 'quests'
+                    ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
+                    : 'text-emerald-300 hover:text-white hover:bg-emerald-500/10 border-transparent'
+                }`}
+              >
+                <Gift className="w-4 h-4 text-emerald-400" /> 学习任务领额度
+              </button>
+              <button
                 onClick={() => handleSwitchTab('wrongbook')}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
                   tab === 'wrongbook'
@@ -490,9 +517,18 @@ export function App() {
                 onSelectModel={setSelectedModelId}
                 onModelUpdated={handleModelUpdated}
                 onOpenModelManager={() => handleSwitchTab('models')}
+                onOpenQuests={() => handleSwitchTab('quests')}
                 courseSlug={activeCourseSlug}
               />
             </div>
+          )}
+
+          {tab === 'quests' && (
+            <QuestsView
+              onModelUpdated={handleModelUpdated}
+              onGoAi={() => handleSwitchTab('ai')}
+              onGoModels={() => handleSwitchTab('models')}
+            />
           )}
 
           {tab === 'wrongbook' && (

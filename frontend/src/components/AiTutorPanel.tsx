@@ -10,6 +10,7 @@ interface AiTutorPanelProps {
   onSelectModel: (id: number) => void;
   onModelUpdated: (model: UserModel) => void;
   onOpenModelManager: () => void;
+  onOpenQuests?: () => void;
   courseSlug?: CourseSlug;
   levelId?: number;
   userAnswer?: string;
@@ -72,6 +73,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   onSelectModel,
   onModelUpdated,
   onOpenModelManager,
+  onOpenQuests,
   courseSlug,
   levelId,
   userAnswer,
@@ -334,8 +336,28 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         )}
 
         {error && (
-          <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
-            {error}
+          <div className="px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs space-y-2">
+            <div>{error}</div>
+            {error.includes('用完') && (
+              <div className="flex flex-wrap gap-2 pt-0.5">
+                {onOpenQuests && (
+                  <button
+                    type="button"
+                    onClick={onOpenQuests}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[11px] font-semibold cursor-pointer"
+                  >
+                    去完成学习任务免费领次数 →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenModelManager}
+                  className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-200 text-[11px] font-medium cursor-pointer"
+                >
+                  接入自有大模型
+                </button>
+              </div>
+            )}
           </div>
         )}
         <div ref={endRef} />
