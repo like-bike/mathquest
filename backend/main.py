@@ -1,4 +1,5 @@
 import json
+import os
 import secrets
 import webbrowser
 from pathlib import Path
@@ -43,6 +44,17 @@ def on_startup():
 
 # ---------- Serialization Helpers ----------
 
+ADMIN_USERNAMES = {
+    u.strip().lower()
+    for u in os.getenv("ADMIN_USERNAMES", "demo").split(",")
+    if u.strip()
+}
+
+
+def _is_admin_user(row) -> bool:
+    return int(row["id"]) == 1 or str(row["username"]).lower() in ADMIN_USERNAMES
+
+
 def _serialize_user(row) -> dict[str, Any]:
     return {
         "id": row["id"],
@@ -54,6 +66,7 @@ def _serialize_user(row) -> dict[str, Any]:
         "xp": row["xp"],
         "streak_days": row["streak_days"],
         "created_at": row["created_at"],
+        "is_admin": _is_admin_user(row),
     }
 
 
@@ -125,6 +138,12 @@ def get_current_user(authorization: str | None = Header(default=None)):
         if not row:
             raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
         return dict(row)
+
+
+def require_admin(user=Depends(get_current_user)):
+    if not _is_admin_user(user):
+        raise HTTPException(status_code=403, detail="仅站长账号可查看全站统计数据")
+    return user
 
 
 # ---------- Schemas ----------
@@ -1077,6 +1096,84 @@ async def ai_chat(req: ChatReq, user=Depends(get_current_user)):
         "handoff_prompt": result.get("handoff_prompt"),
         "model": _serialize_model(updated_model),
     }
+
+
+# ---------- Owner-Only Admin Analytics ----------
+
+@app.get("/api/admin/stats")
+def get_admin_stats(admin=Depends(require_admin)):
+    with db_session() as conn:
+        total_users = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()["cnt"]
+        new_users_today = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM users WHERE date(created_at) = date('now')"
+        ).fetchone()["cnt"]
+        active_sessions = conn.execute("SELECT COUNT(*) AS cnt FROM sessions").fetchone()["cnt"]
+        logged_in_users = conn.execute(
+            "SELECT COUNT(DISTINCT user_id) AS cnt FROM sessions"
+        ).fetchone()["cnt"]
+
+        total_attempts = conn.execute(
+            "SELECT COALESCE(SUM(attempts), 0) AS cnt FROM user_progress"
+        ).fetchone()["cnt"]
+        total_completed = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM user_progress WHERE status = 'completed'"
+        ).fetchone()["cnt"]
+        total_ai_questions = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM chat_messages WHERE role = 'user'"
+        ).fetchone()["cnt"]
+
+        active_learners = conn.execute(
+            """
+            SELECT COUNT(*) AS cnt FROM (
+                SELECT user_id FROM user_progress
+                UNION
+                SELECT user_id FROM chat_messages WHERE role = 'user'
+            )
+            """
+        ).fetchone()["cnt"]
+
+        course_stats_rows = conn.execute(
+            """
+            SELECT c.slug, c.title, c.short_title, c.accent_color,
+                   COUNT(DISTINCT p.user_id) AS learners,
+                   COALESCE(SUM(CASE WHEN p.status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_count,
+                   COALESCE(SUM(p.attempts), 0) AS attempts_count
+            FROM courses c
+            LEFT JOIN chapters ch ON ch.course_id = c.id
+            LEFT JOIN levels l ON l.chapter_id = ch.id
+            LEFT JOIN user_progress p ON p.level_id = l.id
+            GROUP BY c.id
+            ORDER BY c.order_index ASC
+            """
+        ).fetchall()
+
+        user_rows = conn.execute(
+            """
+            SELECT u.id, u.username, u.display_name, u.email, u.xp, u.streak_days, u.created_at,
+                   (SELECT COUNT(*) FROM user_progress p WHERE p.user_id = u.id AND p.status = 'completed') AS completed_levels,
+                   (SELECT COALESCE(SUM(p.attempts), 0) FROM user_progress p WHERE p.user_id = u.id) AS total_attempts,
+                   (SELECT COUNT(*) FROM chat_messages m WHERE m.user_id = u.id AND m.role = 'user') AS ai_questions,
+                   (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id) AS active_sessions
+            FROM users u
+            ORDER BY u.id DESC
+            LIMIT 200
+            """
+        ).fetchall()
+
+        return {
+            "summary": {
+                "total_users": int(total_users or 0),
+                "new_users_today": int(new_users_today or 0),
+                "active_learners": int(active_learners or 0),
+                "logged_in_users": int(logged_in_users or 0),
+                "active_sessions": int(active_sessions or 0),
+                "total_attempts": int(total_attempts or 0),
+                "total_completed": int(total_completed or 0),
+                "total_ai_questions": int(total_ai_questions or 0),
+            },
+            "courses": [dict(r) for r in course_stats_rows],
+            "users": [dict(r) for r in user_rows],
+        }
 
 
 # ---------- Production SPA Static Hosting (Serves frontend/dist on the same port) ----------

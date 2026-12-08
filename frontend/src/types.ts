@@ -10,6 +10,7 @@ export interface User {
   xp: number;
   streak_days: number;
   created_at: string;
+  is_admin?: boolean;
 }
 
 export interface UserModel {
@@ -231,4 +232,39 @@ export interface SubmitMathResult {
   bonus_questions: number;
   total_xp: number;
   status: string;
+}
+
+export interface AdminStatsData {
+  summary: {
+    total_users: number;
+    new_users_today: number;
+    active_learners: number;
+    logged_in_users: number;
+    active_sessions: number;
+    total_attempts: number;
+    total_completed: number;
+    total_ai_questions: number;
+  };
+  courses: {
+    slug: string;
+    title: string;
+    short_title: string;
+    accent_color: string;
+    learners: number;
+    completed_count: number;
+    attempts_count: number;
+  }[];
+  users: {
+    id: number;
+    username: string;
+    display_name: string;
+    email: string;
+    xp: number;
+    streak_days: number;
+    created_at: string;
+    completed_levels: number;
+    total_attempts: number;
+    ai_questions: number;
+    active_sessions: number;
+  }[];
 }

@@ -13,6 +13,7 @@ import {
   Gift,
   X,
   Menu,
+  Shield,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -23,8 +24,9 @@ import { MathArena } from './components/MathArena';
 import { VideoLibraryView } from './components/VideoLibraryView';
 import { ModelsView } from './components/ModelsView';
 import { ProfileView } from './components/ProfileView';
+import { AdminView } from './components/AdminView';
 
-type Tab = 'dashboard' | 'course' | 'arena' | 'videos' | 'models' | 'profile';
+type Tab = 'dashboard' | 'course' | 'arena' | 'videos' | 'models' | 'profile' | 'admin';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -305,6 +307,18 @@ export function App() {
               >
                 <UserIcon className="w-4 h-4" /> 个人中心
               </button>
+              {user.is_admin && (
+                <button
+                  onClick={() => handleSwitchTab('admin')}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                    tab === 'admin'
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                      : 'text-amber-300/80 hover:text-amber-200 hover:bg-amber-500/10 border-transparent'
+                  }`}
+                >
+                  <Shield className="w-4 h-4" /> 站长数据看板
+                </button>
+              )}
               <button
                 onClick={handleLogout}
                 className="md:hidden w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-rose-500/10 border border-transparent"
@@ -453,6 +467,8 @@ export function App() {
               onLogout={handleLogout}
             />
           )}
+
+          {tab === 'admin' && user.is_admin && <AdminView />}
         </div>
       </main>
     </div>
