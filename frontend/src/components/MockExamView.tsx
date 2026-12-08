@@ -116,7 +116,7 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onProgressChanged })
           <div className="text-xs font-mono text-violet-300">TIMED MOCK EXAM · 随机抽题模拟考</div>
           <h2 className="text-2xl font-bold text-white">期末模拟自测（自动阅卷 + 薄弱章诊断）</h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            从 205 道全书题库中按学科随机组卷限时作答，交卷立即生成百分制成绩单、薄弱章节清单与 XP 奖励，错题自动收入「我的错题本」。
+            从 255 道全书题库中按学科随机组卷限时作答，交卷立即生成百分制成绩单、薄弱章节清单与 XP 奖励，错题自动收入「我的错题本」。
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -127,10 +127,11 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onProgressChanged })
                 onChange={(e) => setCourseSlug(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
               >
-                <option value="all">全三科综合模拟（数分 + 解几 + 高数）</option>
+                <option value="all">全四科综合模拟（数分 + 解几 + 高数 + 高代）</option>
                 <option value="math-analysis">数学分析（第六版 · 23章）</option>
                 <option value="analytic-geometry">解析几何（高教社第五版 · 6章）</option>
                 <option value="advanced-math">高等数学（同济第八版 · 12章）</option>
+                <option value="higher-algebra">高等代数（北京大学第六版 · 10章）</option>
               </select>
             </div>
             <div>

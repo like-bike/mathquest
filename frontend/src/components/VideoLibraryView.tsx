@@ -96,6 +96,35 @@ const FEATURED_SERIES = [
       },
     ],
   },
+  {
+    course: '高等代数（北京大学第六版 · 10章）',
+    items: [
+      {
+        title: '《高等代数》北大教材分章精讲（多项式14P / 行列式10P / 矩阵的秩 / 双线性函数与辛空间12P）',
+        lecturer: 'feierlich（北大数院）',
+        duration: '12~21 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1je4y1E7Gi?p=2',
+      },
+      {
+        title: '《高等代数》行列式、Gauss消元法、线性方程组与子空间直和短课',
+        lecturer: '东南大学张小向',
+        duration: '8~15 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1Ju411C7kB?p=9',
+      },
+      {
+        title: '速通《高等代数》第八章 λ-矩阵（Smith标准形 / 不变因子 / 初等因子 / 若尔当标准形，5P）',
+        lecturer: 'CaraDelta',
+        duration: '5~20 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1FLEyzdE6W?p=1',
+      },
+      {
+        title: '丘维声《高等代数》欧几里得空间与双线性函数精讲（北大课堂）',
+        lecturer: '丘维声（北京大学）',
+        duration: '22~24 分钟/集',
+        url: 'https://www.bilibili.com/video/BV1jJ411Y716?p=26',
+      },
+    ],
+  },
 ];
 
 const OPEN_COURSES = [
@@ -132,7 +161,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({
         <div className="flex items-center gap-2 text-cyan-400 text-xs font-mono">
           <Video className="w-4 h-4" /> CURATED VIDEO NAVIGATION · DIRECT OFFICIAL LINKS
         </div>
-        <h2 className="text-2xl font-bold text-white">三科精品教学视频导航（直达原站观看）</h2>
+        <h2 className="text-2xl font-bold text-white">四科精品教学视频导航（直达原站观看）</h2>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
           所有外部视频均已逐集实测核对真实分P标题与时长。为严格尊重原作者版权，本平台<strong>仅提供原站外链跳转</strong>，不搬运、不转载、不托管第三方视频；点击任意章节的「前往原站观看」即可直达对应课程分集。
         </p>
@@ -207,15 +236,16 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({
       <div className="rounded-2xl bg-[#0d1322]/90 border border-slate-800/90 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-white">全书 41 章逐章视频跳转清单</h3>
+            <h3 className="text-base font-semibold text-white">全书 {chapters.length} 章逐章视频跳转清单</h3>
             <p className="text-xs text-slate-400 mt-0.5">每章精准对应实测核对后的真实教学分集，一键跳转原站观看</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: 'all', label: '全部 41 章' },
+              { id: 'all', label: `全部 ${chapters.length} 章` },
               { id: 'math-analysis', label: '数学分析 (23)' },
               { id: 'analytic-geometry', label: '解析几何 (6)' },
               { id: 'advanced-math', label: '高等数学 (12)' },
+              { id: 'higher-algebra', label: '高等代数 (10)' },
             ].map((t) => (
               <button
                 key={t.id}

@@ -1,4 +1,4 @@
-export type CourseSlug = 'math-analysis' | 'analytic-geometry' | 'advanced-math';
+export type CourseSlug = 'math-analysis' | 'analytic-geometry' | 'advanced-math' | 'higher-algebra';
 
 export interface User {
   id: number;
@@ -59,7 +59,7 @@ export interface CourseSummary {
   edition: string;
   publisher: string;
   description: string;
-  accent_color: 'cyan' | 'violet' | 'emerald';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
   badge_text: string;
   video_series_title: string;
   video_series_url: string;
@@ -122,7 +122,7 @@ export interface Chapter {
   course_slug: CourseSlug;
   course_title: string;
   course_short_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
   order_index: number;
   volume: string;
   title: string;
@@ -150,7 +150,7 @@ export interface LevelDetail {
   chapter_title: string;
   course_slug: CourseSlug;
   course_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
   order_index: number;
   title: string;
   question_type: 'choice' | 'numeric' | 'expression';
@@ -173,7 +173,7 @@ export interface ChapterProgressItem {
   course_id: number;
   course_slug: CourseSlug;
   course_short_title: string;
-  accent_color: 'cyan' | 'violet' | 'emerald';
+  accent_color: 'cyan' | 'violet' | 'emerald' | 'amber';
   order_index: number;
   volume: string;
   title: string;

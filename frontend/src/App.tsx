@@ -17,6 +17,7 @@ import {
   BookmarkCheck,
   Timer,
   Bot,
+  Grid3x3,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -194,6 +195,13 @@ export function App() {
       sub: '12 章 · 上下册',
       icon: <Calculator className="w-4 h-4 text-emerald-400" />,
       activeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45',
+    },
+    {
+      slug: 'higher-algebra',
+      label: '高等代数（北大六版）',
+      sub: '10 章 · 北京大学',
+      icon: <Grid3x3 className="w-4 h-4 text-amber-400" />,
+      activeCls: 'bg-amber-500/15 text-amber-300 border-amber-500/45',
     },
   ];
 

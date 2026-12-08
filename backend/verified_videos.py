@@ -48,4 +48,16 @@ VERIFIED_CHAPTER_VIDEOS: dict[tuple[str, int], tuple[str, str, str, str]] = {
     ("advanced-math", 10): ("二重积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=4", "不等价无穷小", "38:00"),
     ("advanced-math", 11): ("曲线积分与曲面积分精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=6", "不等价无穷小", "30:00"),
     ("advanced-math", 12): ("幂级数泰勒展开与无穷级数精讲", "https://www.bilibili.com/video/BV1uXLnzaE9m?p=9", "不等价无穷小", "14:00"),
+
+    # 高等代数（北京大学第六版，10章）
+    ("higher-algebra", 1): ("高代01-02 一元多项式（北大高等代数课程讲解·14P）", "https://www.bilibili.com/video/BV1je4y1E7Gi?p=2", "feierlich", "21:00"),
+    ("higher-algebra", 2): ("高代02-03 n阶行列式（北大高等代数课程讲解·10P）", "https://www.bilibili.com/video/BV1U14y1L7Ub?p=3", "feierlich", "19:00"),
+    ("higher-algebra", 3): ("09 Gauss消元法与线性方程组求解（高等代数12P合集）", "https://www.bilibili.com/video/BV1Ju411C7kB?p=9", "东南大学张小向", "08:00"),
+    ("higher-algebra", 4): ("高代北大版 矩阵的秩与矩阵运算精讲（上）", "https://www.bilibili.com/video/BV1HS4y1X7Zc?p=1", "feierlich", "21:00"),
+    ("higher-algebra", 5): ("高代第五节 二次型与标准形极速通关（上）", "https://www.bilibili.com/video/BV1UG411e75r?p=8", "大表哥考研数学公益课", "33:00"),
+    ("higher-algebra", 6): ("14-子空间的直和与线性空间结构精讲", "https://www.bilibili.com/video/BV1RC4y1s7zg", "东南大学张小向", "08:00"),
+    ("higher-algebra", 7): ("高等代数-线性变换知识梳理精讲", "https://www.bilibili.com/video/BV1yyb8exEuk", "采芥拾薇", "31:00"),
+    ("higher-algebra", 8): ("8.2 λ-矩阵初等变换与Smith标准形（全5P含若尔当标准形）", "https://www.bilibili.com/video/BV1FLEyzdE6W?p=1", "CaraDelta", "19:00"),
+    ("higher-algebra", 9): ("126.具有度量的线性空间（一）欧氏空间（丘维声·北大高代）", "https://www.bilibili.com/video/BV1jJ411Y716?p=26", "丘维声（北京大学）", "23:00"),
+    ("higher-algebra", 10): ("高代10-04 双线性函数（北大高等代数课程讲解·12P）", "https://www.bilibili.com/video/BV12Y41157bX?p=4", "feierlich", "12:00"),
 }

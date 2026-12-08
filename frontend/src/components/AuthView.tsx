@@ -69,13 +69,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
             <div className="space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">
-                三大大学数学核心课程，
+                四大大学数学核心课程，
                 <span className="bg-gradient-to-r from-cyan-300 via-violet-300 to-emerald-300 bg-clip-text text-transparent">
                   分板块全书通关
                 </span>
               </h2>
               <p className="text-sm text-slate-400 leading-relaxed">
-                全书 41 章完整覆盖，配套精选短时精品教学视频（附直达与下载方式）、自动判题通关关卡与专属 AI 数学导师。
+                全书 51 章完整覆盖，配套精选短时精品教学视频（逐集实测直达原站）、自动判题通关关卡与专属 AI 数学导师。
               </p>
             </div>
 
@@ -111,6 +111,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                   </div>
                 </div>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">12 章</span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold text-white">高等代数（北京大学第六版 · 全书）</div>
+                    <div className="text-[11px] text-slate-400">北京大学数学系前代数小组编 · 10 章全覆盖</div>
+                  </div>
+                </div>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">10 章</span>
               </div>
             </div>
           </div>

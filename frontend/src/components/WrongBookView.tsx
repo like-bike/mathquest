@@ -80,6 +80,7 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({ onEnterLevel }) =>
             { id: 'math-analysis', label: '数学分析' },
             { id: 'analytic-geometry', label: '解析几何' },
             { id: 'advanced-math', label: '高等数学' },
+            { id: 'higher-algebra', label: '高等代数' },
           ].map((t) => (
             <button
               key={t.id}

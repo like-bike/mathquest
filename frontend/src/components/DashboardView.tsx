@@ -47,6 +47,13 @@ const ACCENT_STYLES = {
     bar: 'from-emerald-400 to-teal-500',
     text: 'text-emerald-300',
   },
+  amber: {
+    border: 'border-amber-500/35 hover:border-amber-400/60',
+    bg: 'from-amber-500/12 to-orange-500/5',
+    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    bar: 'from-amber-400 to-orange-500',
+    text: 'text-amber-300',
+  },
 };
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -115,8 +122,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 3 Dedicated Course Section Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {/* 4 Dedicated Course Section Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {courses.map((course) => {
           const style = ACCENT_STYLES[course.accent_color] || ACCENT_STYLES.cyan;
           return (
@@ -258,9 +265,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="rounded-2xl bg-[#0d1322]/90 border border-slate-800/90 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-white">全书章节进度总览（三科互通）</h3>
+                <h3 className="text-base font-semibold text-white">全书章节进度总览（四科互通）</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  按学科筛选全书 41 章，点击任意章节直达对应板块视频与闯关
+                  按学科筛选全书 {chapter_progress.length} 章，点击任意章节直达对应板块视频与闯关
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -269,6 +276,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   { id: 'math-analysis', label: '数学分析 (23)' },
                   { id: 'analytic-geometry', label: '解析几何 (6)' },
                   { id: 'advanced-math', label: '高等数学 (12)' },
+                  { id: 'higher-algebra', label: '高等代数 (10)' },
                 ].map((tabItem) => (
                   <button
                     key={tabItem.id}
