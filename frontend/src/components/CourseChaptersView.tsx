@@ -13,6 +13,7 @@ import {
   BookMarked,
   AlertTriangle,
   Lightbulb,
+  ArrowLeft,
 } from 'lucide-react';
 import { apiRequest, getToken } from '../api';
 import type { Chapter, CourseSummary } from '../types';
@@ -36,6 +37,7 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
   const [volumeFilter, setVolumeFilter] = useState<'全部' | '上册' | '下册'>('全部');
   const [selectedId, setSelectedId] = useState<number>(initialChapterId || chapters[0]?.id || 0);
   const [subTab, setSubTab] = useState<'study' | 'notes'>('study');
+  const [mobileShowDetail, setMobileShowDetail] = useState<boolean>(Boolean(initialChapterId));
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
@@ -49,8 +51,10 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
     setVolumeFilter('全部');
     if (initialChapterId && chapters.some((c) => c.id === initialChapterId)) {
       setSelectedId(initialChapterId);
+      setMobileShowDetail(true);
     } else if (chapters.length > 0) {
       setSelectedId(chapters[0].id);
+      setMobileShowDetail(false);
     }
   }, [course.slug, initialChapterId, chapters]);
 
@@ -144,8 +148,8 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-        {/* Left: Full-Book Chapter Roadmap */}
-        <div className="md:col-span-4 space-y-3">
+        {/* Left: Full-Book Chapter Roadmap (On mobile, hidden when viewing a chapter detail so detail opens directly at the top!) */}
+        <div className={`${mobileShowDetail ? 'hidden md:block' : 'block'} md:col-span-4 space-y-3`}>
           {hasVolumes && (
             <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
               {(['全部', '上册', '下册'] as const).map((vol) => (
@@ -176,6 +180,11 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
                   onClick={() => {
                     setSelectedId(ch.id);
                     setUploadMsg('');
+                    setMobileShowDetail(true);
+                    requestAnimationFrame(() => {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
                   }}
                   className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
                     active
@@ -210,8 +219,24 @@ export const CourseChaptersView: React.FC<CourseChaptersViewProps> = ({
           </div>
         </div>
 
-        {/* Right: Sub-section Switcher + Content */}
-        <div ref={detailRef} className="md:col-span-8 space-y-5">
+        {/* Right: Sub-section Switcher + Content (On mobile, shown cleanly as a dedicated page with a Back button!) */}
+        <div ref={detailRef} className={`${mobileShowDetail ? 'block' : 'hidden md:block'} md:col-span-8 space-y-5 scroll-mt-16`}>
+          {/* Mobile Back to Chapter List Button */}
+          <div className="flex md:hidden items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileShowDetail(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-cyan-300 font-medium flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> 返回本章目录
+            </button>
+            <span className="text-[11px] font-mono text-slate-400">
+              {activeChapter.volume} · 第 {activeChapter.order_index} 章
+            </span>
+          </div>
           {/* Sub-section Switcher: Video & Practice vs Knowledge Notes Mini-Section */}
           <div className="flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[#0d1322]/95 border border-slate-800/90">
             <div className="flex items-center gap-1.5 flex-1 min-w-[260px]">

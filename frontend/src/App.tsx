@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Sigma,
@@ -12,6 +12,7 @@ import {
   Trophy,
   Gift,
   X,
+  Menu,
 } from 'lucide-react';
 import { apiRequest, getToken, setToken } from './api';
 import type { Chapter, CourseSlug, DashboardData, User, UserModel } from './types';
@@ -37,6 +38,13 @@ export function App() {
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
   const [activeChapterId, setActiveChapterId] = useState<number | null>(null);
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const loadWorkspaceData = useCallback(async () => {
     const [dashRes, chapRes] = await Promise.all([
@@ -102,15 +110,25 @@ export function App() {
     });
   };
 
+  const handleSwitchTab = (nextTab: Tab) => {
+    setTab(nextTab);
+    setMobileMenuOpen(false);
+    requestAnimationFrame(scrollToTop);
+  };
+
   const handleGoCourse = (slug: CourseSlug, chapterId?: number) => {
     setActiveCourseSlug(slug);
     setActiveChapterId(chapterId ?? null);
     setTab('course');
+    setMobileMenuOpen(false);
+    requestAnimationFrame(scrollToTop);
   };
 
   const handleEnterLevel = (levelId: number) => {
     setActiveLevelId(levelId);
     setTab('arena');
+    setMobileMenuOpen(false);
+    requestAnimationFrame(scrollToTop);
   };
 
   if (!authChecked) {
@@ -156,25 +174,29 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Left Sidebar */}
-      <aside className="w-full md:w-68 shrink-0 bg-[#090f1d]/95 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col justify-between p-4">
-        <div className="space-y-5">
-          {/* Brand + Mobile Quick Account Strip */}
-          <div className="flex items-center justify-between gap-3 px-2 pt-1">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-violet-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
-                <Sigma className="w-5 h-5" />
+      {/* Left Sidebar (Desktop fixed left; Mobile collapsible top bar + drawer) */}
+      <aside className="w-full md:w-68 shrink-0 bg-[#090f1d]/95 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col justify-between p-3 md:p-4 sticky top-0 z-40 md:static">
+        <div className="space-y-4 md:space-y-5">
+          {/* Brand + Mobile Quick Account Strip + Drawer Toggle */}
+          <div className="flex items-center justify-between gap-2 px-1 md:px-2 pt-0.5 md:pt-1">
+            <button
+              type="button"
+              onClick={() => handleSwitchTab('dashboard')}
+              className="flex items-center gap-2.5 text-left cursor-pointer"
+            >
+              <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-violet-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                <Sigma className="w-4 h-4 md:w-5 md:h-5" />
               </div>
               <div>
-                <div className="text-base font-bold text-white tracking-tight">MathQuest</div>
-                <div className="text-[11px] text-cyan-400/90 font-mono">数理通关学院</div>
+                <div className="text-sm md:text-base font-bold text-white tracking-tight">MathQuest</div>
+                <div className="text-[10px] md:text-[11px] text-cyan-400/90 font-mono">数理通关学院</div>
               </div>
-            </div>
+            </button>
 
-            <div className="flex md:hidden items-center gap-2">
+            <div className="flex md:hidden items-center gap-1.5">
               {activeModel && (
                 <button
-                  onClick={() => setTab('models')}
+                  onClick={() => handleSwitchTab('models')}
                   className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-emerald-300 flex items-center gap-1"
                 >
                   <Zap className="w-3 h-3 text-amber-400" />
@@ -184,7 +206,7 @@ export function App() {
                 </button>
               )}
               <button
-                onClick={() => setTab('profile')}
+                onClick={() => handleSwitchTab('profile')}
                 className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
                 style={{ backgroundColor: user.avatar_color || '#06b6d4' }}
                 title="个人中心"
@@ -192,94 +214,104 @@ export function App() {
                 {user.display_name.slice(0, 1).toUpperCase()}
               </button>
               <button
-                onClick={handleLogout}
-                title="退出登录"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 bg-slate-900 border border-slate-800"
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-medium flex items-center gap-1"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                <span>{mobileMenuOpen ? '收起' : '导航'}</span>
               </button>
             </div>
           </div>
 
-          {/* Primary Nav */}
-          <div className="space-y-1">
-            <button
-              onClick={() => setTab('dashboard')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer border ${
-                tab === 'dashboard'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-violet-500/15 text-cyan-300 border-cyan-500/40'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border-transparent'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>总控制区（三科总览）</span>
-            </button>
-          </div>
-
-          {/* Separate Subject Course Sections */}
-          <div className="space-y-1.5">
-            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              学科独立板块
+          {/* Navigation Menu (Always visible on desktop; collapsible on mobile so content is always at the top!) */}
+          <div className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block space-y-4 pt-1 md:pt-0`}>
+            {/* Primary Nav */}
+            <div className="space-y-1">
+              <button
+                onClick={() => handleSwitchTab('dashboard')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer border ${
+                  tab === 'dashboard'
+                    ? 'bg-gradient-to-r from-cyan-500/20 to-violet-500/15 text-cyan-300 border-cyan-500/40'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>总控制区（三科总览）</span>
+              </button>
             </div>
-            {courseNavs.map((c) => {
-              const isActive = (tab === 'course' || tab === 'arena') && activeCourseSlug === c.slug;
-              return (
-                <button
-                  key={c.slug}
-                  onClick={() => handleGoCourse(c.slug)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
-                    isActive
-                      ? c.activeCls
-                      : 'text-slate-300 hover:text-white hover:bg-slate-900/80 border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {c.icon}
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold truncate">{c.label}</div>
-                      <div className="text-[10px] text-slate-500">{c.sub}</div>
+
+            {/* Separate Subject Course Sections */}
+            <div className="space-y-1.5">
+              <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                学科独立板块
+              </div>
+              {courseNavs.map((c) => {
+                const isActive = (tab === 'course' || tab === 'arena') && activeCourseSlug === c.slug;
+                return (
+                  <button
+                    key={c.slug}
+                    onClick={() => handleGoCourse(c.slug)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
+                      isActive
+                        ? c.activeCls
+                        : 'text-slate-300 hover:text-white hover:bg-slate-900/80 border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {c.icon}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold truncate">{c.label}</div>
+                        <div className="text-[10px] text-slate-500">{c.sub}</div>
+                      </div>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Tools Nav */}
-          <div className="space-y-1">
-            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              资源与设置
+                  </button>
+                );
+              })}
             </div>
-            <button
-              onClick={() => setTab('videos')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
-                tab === 'videos'
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
-              }`}
-            >
-              <Video className="w-4 h-4" /> 精品视频直达导航
-            </button>
-            <button
-              onClick={() => setTab('models')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
-                tab === 'models'
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
-              }`}
-            >
-              <Cpu className="w-4 h-4" /> 模型与免费额度
-            </button>
-            <button
-              onClick={() => setTab('profile')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
-                tab === 'profile'
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
-              }`}
-            >
-              <UserIcon className="w-4 h-4" /> 个人中心
-            </button>
+
+            {/* Tools Nav */}
+            <div className="space-y-1">
+              <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                资源与设置
+              </div>
+              <button
+                onClick={() => handleSwitchTab('videos')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                  tab === 'videos'
+                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <Video className="w-4 h-4" /> 精品视频直达导航
+              </button>
+              <button
+                onClick={() => handleSwitchTab('models')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                  tab === 'models'
+                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <Cpu className="w-4 h-4" /> 模型与免费额度
+              </button>
+              <button
+                onClick={() => handleSwitchTab('profile')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                  tab === 'profile'
+                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/80 border-transparent'
+                }`}
+              >
+                <UserIcon className="w-4 h-4" /> 个人中心
+              </button>
+              <button
+                onClick={handleLogout}
+                className="md:hidden w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-rose-500/10 border border-transparent"
+              >
+                <LogOut className="w-4 h-4" /> 退出登录
+              </button>
+            </div>
           </div>
         </div>
 
@@ -344,7 +376,7 @@ export function App() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <div className="max-w-[1440px] mx-auto space-y-5">
           {welcomeBanner && (
             <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between gap-3">

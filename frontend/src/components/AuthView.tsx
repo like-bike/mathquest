@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sigma, Sparkles, ArrowRight, Gift, BookOpen } from 'lucide-react';
+import { Sigma, ArrowRight, Gift, BookOpen } from 'lucide-react';
 import { apiRequest, setToken } from '../api';
 import type { User } from '../types';
 
@@ -46,23 +46,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       }
     } catch (err: any) {
       setError(err.message || '操作失败');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const quickDemo = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const res = await apiRequest<{ token: string; user: User }>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ username: 'demo', password: 'demo123' }),
-      });
-      setToken(res.token);
-      onSuccess(res.user);
-    } catch (err: any) {
-      setError(err.message || '演示登录失败');
     } finally {
       setLoading(false);
     }
@@ -236,18 +219,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          <div className="mt-5 pt-5 border-t border-slate-800/80">
-            <button
-              type="button"
-              onClick={quickDemo}
-              disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-cyan-300 font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              一键使用演示账号体验（demo / demo123）
-            </button>
-          </div>
         </div>
       </div>
     </div>
